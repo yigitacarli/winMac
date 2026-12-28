@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# SwiftPM / Xcode build artifacts
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Packaged app output (produced by scripts/package_app.sh)
+build/
+*.dmg
+
+# Reference source clones (local only, not distributed)
+.github_sources/
+
+
+# Local signing credentials / user-only environment configuration
+*.p12
+*.pfx
+*.key
+*.mobileprovision
+.env
+.env.local
+.env.*.local
+.local-qa/

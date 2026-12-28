@@ -1,0 +1,31 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS / ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift toolchain
+        run: swift --version
+      - name: Debug
+        run: swift build && swift test
+      - name: Release
+        run: swift build -c release && swift test -c release
+      - name: Local bundle and relocation check
+        run: |
+          ./scripts/package_app.sh
+          mv .build "$RUNNER_TEMP/winmac-build-cache"
+          build/WinMac.app/Contents/MacOS/WinMac --check-localization
+          codesign --verify --strict build/WinMac.app

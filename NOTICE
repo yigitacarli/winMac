@@ -1,0 +1,241 @@
+WinMac
+Copyright (c) 2026 Yigit Acarli
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License version 3, as published by the
+Free Software Foundation. See the LICENSE file for the full text.
+
+--------------------------------------------------------------------------------
+Acknowledgements
+--------------------------------------------------------------------------------
+
+WinMac integrates original safety and transaction code with behavior inspired by
+open-source projects and the explicitly attributed source adaptations below.
+
+  * Rectangle            https://github.com/rxhanson/Rectangle          (MIT)
+      P1 adapts Rectangle source at commit
+      d4b2a8780116243c2f6874b4a858268904efb1e2:
+      Rectangle/Snapping/SnappingManager.swift (directional edge/corner hit
+      testing), Rectangle/Defaults.swift (edge/corner defaults),
+      Rectangle/WindowCalculation/WindowCalculation.swift (fixed half split),
+      LeftRightHalfCalculation.swift, UpperLeftCalculation.swift,
+      UpperRightCalculation.swift, LowerLeftCalculation.swift,
+      LowerRightCalculation.swift and MaximizeCalculation.swift (geometry),
+      Rectangle/ScreenDetection.swift and Utilities/CGExtension.swift
+      (display selection and coordinates), Rectangle/AccessibilityElement.swift
+      (size-position-size, preserving enhanced UI, fullscreen fallback),
+      and Utilities/MacTilingDefaults.swift (read-only native tiling flags).
+      The adapted source is in Sources/WindowSnap/WindowCalculation.swift
+      and AccessibilityElement.swift, Copyright (c) 2019-2026 Ryan Hanson,
+      based on Spectacle Copyright (c) 2017 Eric Czarny. The full MIT license
+      is retained in LICENSES/Rectangle-MIT.txt. SnappingManager.swift,
+      Snapping/FootprintWindow.swift, WindowManager.swift, WindowHistory.swift
+      are behavior references for preview, capture and restore. WinMac's
+      immutable preview/drop plan, AX validation, bounded per-window history,
+      read-back/rollback and Carbon registration safety are original;
+      no Rectangle dependencies, extra actions or size cycles are imported.
+      P1 parity follow-up at d4b2a8780116243c2f6874b4a858268904efb1e2:
+      Rectangle/Snapping/SnappingManager.swift:handle, unsnapRestore and
+      getRestoreRect adapt the rapid-drop-without-footprint branch and
+      cursor-anchored restored size in SnapEngine.swift and WindowCalculation.swift.
+      Rectangle/Utilities/AXExtension.swift:getWindowId and AccessibilityElement.swift:
+      getWindowId/setFrame inform the dynamically loaded AX window ID,
+      unique PID/frame fallback, size-position-size and unsnap position-size.
+      Rectangle/WindowManager.swift:execute/apply informs the immediate
+      across-display sizing retry in SnapFrameTransaction.swift. The
+      additional delayed retry, arbitrary later window acquisition,
+      cooperative resizing and other actions are not imported. Later safety
+      fixes follow AccessibilityElement's WindowServer-first strategy,
+      ScreenDetection's explicit non-restore display fallback, and retain
+      exact restore history across transiently unavailable native identity;
+      the strict candidate, per-app bounded AX deadline and verification
+      are winMac-specific safety adaptations. The
+      same-window/launch/CG identity gates, display topology+release-frame
+      rechecks, setter-specific bounded ownership, rollback and generation
+      invalidation are original winMac safety adaptations. The exact
+      upstream unsnap geometry block appears as a reference fixture in
+      Tests/WinMacTests/WindowCalculationTests.swift with MIT attribution.
+
+
+  * AltTab               https://github.com/lwouis/alt-tab-macos        (GPL-3.0)
+      Window switcher: per-window (not per-app) switching, MRU order, HUD actions.
+
+  * SwiftQuit            https://github.com/onebadidea/swiftquit        (GPL-3.0)
+      O1 adapts the last-window/known-windows gate, running-process and
+      finished-launch checks, own-process/system/user exclusions, delayed
+      recheck and normal NSRunningApplication.terminate() behavior from
+      Swift Quit/SwiftQuit.swift, created by Johnny Baird on 5/25/22,
+      commit e79862878defee63c77012b45f1af74cdb02bf72. The modified behavior
+      is identified in Sources/SwiftQuit/AutoQuitCoordinator.swift;
+      AutoQuitWindowMonitor.swift, AutoQuitSafety.swift and SwiftQuitEngine.swift
+      implement native AX notifications and window/process revalidation.
+      Swift Quit/AppDelegate.swift and ViewController.swift are references
+      for permission activation and exclusion management. No upstream
+      dependency or verbatim upstream function is imported; winMac's
+      conservative real-window classifier, identity/token stages, cancellation
+      and bounded scan are original native safety code. The upstream GPLv3
+      license is retained in LICENSES/SwiftQuit-GPL-3.0.txt, identical to
+      winMac's root LICENSE. Both projects' applicable GPLv3 terms, including
+      corresponding-source provision, remain in force.
+      O1 parity follow-up, same GPLv3 commit e79862878defee63c77012b45f1af74cdb02bf72:
+      Swift Quit/SwiftQuit.swift:activateAutomaticAppClosing (Swindler
+      WindowDestroyedEvent + knownWindows.isEmpty), closeApplication,
+      shouldCloseApplication and terminateApplication remain the behavior
+      reference. AutoQuitCoordinator, AutoQuitWindowMonitor,
+      AutoQuitWindowEnrollment and SwiftQuitEngine now adapt the
+      event-driven application/window enrollment pattern using native
+      AXObserver and NSWorkspace notifications. The direct scoped
+      created-window hint, positive watched inventory requirement,
+      eligibility/launch-grace bounds, fullscreen/modal/sheet safeguards,
+      bounded priority+fair scan, observer generation and reentrant
+      verification guards are winMac-specific implementation decisions.
+      Existing case-insensitive bundle-ID exclusions and mandatory
+      protections are retained, not replaced with upstream path-based
+      include/exclude modes. No Swindler, AXSwift, PromiseKit or
+      LaunchAtLogin dependency or upstream verbatim function is imported.
+
+
+  * LinearMouse          https://github.com/linearmouse/linearmouse     (MIT)
+      Pointer control: separating acceleration from speed via IOHID service
+      properties, and re-applying them when a device connects or the system wakes.
+      F1 uses adapted PointerKit source at commit
+      984333200f1c868638a72e83ff186bb56b5aa8ec:
+      Modules/PointerKit/Sources/PointerKit/PointerDeviceManager.swift,
+      PointerDevice.swift and Extensions/IOHIDServiceClient+Service.swift.
+      The adaptation is Sources/MousePointer/PointerKitMouseDiscovery.swift
+      (Copyright (c) 2021-2026 LinearMouse); MIT license text retained in
+      LICENSES/LinearMouse-MIT.txt. Registry matching, transport constants,
+      ancestor lookup and static property fallback are adapted source; usage
+      classification was compared with LinearMouse/Device/Device.swift and
+      made more conservative without vendor-specific queries. WinMac's
+      per-service restoration transactions and synthetic tests are original.
+      F2 adapts cursor update branches and reciprocal resolution conversion from
+      LinearMouse/Device/DeviceManager.swift and Device.swift, bounds from
+      LinearMouse/Model/Configuration/Scheme/Pointer.swift, and IOFixed writes,
+      acceleration-type fallback and post-resolution acceleration refresh from
+      Modules/PointerKit/Sources/PointerKit/PointerDevice.swift (same commit).
+      Sources/MousePointer/MousePointerPlan.swift retains the MIT copyright.
+      LinearMouse/Utilities/Extensions.swift normalization was expanded into
+      the explicit scalar formula; UI/PointerSettings/PointerSettings.swift
+      was a behavior/range reference. WinMac's selective read-back/rollback and
+      versioned migration of legacy speed preferences are original.
+      F3 adapts the easeInOut profile and AxisTuning response/decay functions
+      from LinearMouse/EventTransformer/SmoothedScrollingEngine.swift and
+      LinearMouse/Model/Configuration/Scheme/Scrolling/Smoothed.swift.
+      Vertical line-to-point conversion and synthetic event field ordering use
+      SmoothedScrollingTransformer.swift; generated-event protection and sign
+      reversal follow ReverseScrollingTransformer.swift. The existing HID
+      sender adapter follows LinearMouse/Device/DeviceManager.swift and
+      PointerKit/PointerDeviceManager.swift. WinMac's former normalized fixed-distance
+      impulse integration and finite duration were original adaptations,
+      superseded by P0 below. Source/target cancellation, output retry and
+      capability gates remain original safety adaptations. MIT copyright
+      retained in ScrollEventSnapshot.swift and ScrollEventFactory.swift;
+      same upstream commit and license above.
+      Live direction correction additionally adapts vertical in-place reversal
+      from LinearMouse/EventView/ScrollWheelEventView.swift (negate, transform)
+      and LinearMouse-Bridging-Header.h (attached scroll Y field), same commit,
+      in ScrollDirectionTransformer.swift and ScrollHIDSender.swift. Native
+      routing fallback is only for independently verified external wheel
+      input when synthesis cannot establish a safe target; no new dependency.
+      F3 cursor-motion regression fix adapts normal-window hit-testing
+      from LinearMouse/Utilities/WindowInfo.swift (same commit), retaining
+      the MIT copyright in ScrollTargetResolver.swift. MouseEventView.swift,
+      GlobalEventTap.swift, EventTransformerManager.swift and
+      SmoothedScrollingTransformer.swift are behavior references for
+      mouse-location routing and fresh output events. WinMac extends the
+      window identity with its number and available AX scroll region;
+      current-target checks, conservative occlusion, bounded AX lookup and
+      cancellation are original. The coordinate-distance gate was removed.
+
+      P0 directly incorporates, byte-for-byte as verified at the above commit,
+      LinearMouse/EventTransformer/SmoothedScrollingEngine.swift and
+      LinearMouse/Model/Configuration/Scheme/Scrolling/{Smoothed,Bidirectional}.swift
+      in Sources/MousePointer/LinearMouse/. EngineSupport.swift contains the
+      minimal Scheme.Scrolling namespace and the upstream ImplicitInitable,
+      Comparable.clamped and Decimal.asTruncatedDouble declarations from
+      Utilities/Codable/ImplicitOptional.swift and Utilities/Extensions.swift.
+      LinearMouseUnitTests/EventTransformer/SmoothedScrollingEngineTests.swift
+      is incorporated in Tests/WinMacTests/LinearMouseSmoothedScrollingEngineTests.swift
+      with only the @testable target import renamed. These files retain their
+      MIT copyright/notice; LICENSES/LinearMouse-MIT.txt applies.
+      ScrollEventThread.swift adapts the dedicated userInteractive RunLoop,
+      timer ownership and synchronous shutdown strategy from
+      LinearMouse/EventTap/EventThread.swift. ScrollHIDServiceResolver in
+      ScrollHIDSender.swift adapts the exact service lookup from
+      Modules/PointerKit/Sources/PointerKit/PointerDeviceManager.swift
+      (pointerDeviceFromIOHIDEvent); unlike upstream DeviceManager, there is
+      no last-active device fallback. Native linear pixel-field handling
+      references EventTransformer/LinearScrollingVerticalTransformer.swift
+      and EventView/ScrollWheelEventView.swift. The immutable generation
+      snapshot, separate scroll-only tap, verified source/target restrictions,
+      fixed .25 output unit conversion and preference multiplier, mapping
+      softness to response/inertia, integer carry, and phase-free vertical
+      delivery are winMac-specific integration/safety decisions. No
+      GestureKit, vendor-specific normalization or new external dependency.
+
+WinMac as a whole remains distributed under GPL-3.0. Distributions must
+provide corresponding source under the GPL-3.0 terms and retain the notices
+and license text of incorporated third-party code. AltTab is a historical
+acknowledgement; that module was retired in T1.
+
+K1 keyboard remapping is original winMac code, using the macOS CoreGraphics
+event API and SDK device-modifier mask definitions. Only seven pure Ctrl
+shortcuts are bridged to Cmd; terminal/IDE safeguards and held-key pairing
+are original. No upstream keyboard implementation is incorporated. The
+Windows-style names in the UI and blue snap overlay describe Windows
+conventions and are not affiliated with or endorsed by Microsoft.
+
+BetterMouse (https://better-mouse.com) is a separate, closed-source commercial
+application. No BetterMouse code is used in WinMac.
+
+Y1 lifecycle cleanup and packaging are original winMac integration work.
+The obsolete field-87 diagnostic classifier is retired; the attributed
+LinearMouse sender/target adapters remain. Binary packages include the
+GPLv3 LICENSE, this NOTICE and the full upstream license texts. A release
+must additionally provide its exact Corresponding Source and build scripts
+under applicable GPLv3 distribution terms.
+
+
+K1 keyboard parity follow-up: original winMac implementation using
+Apple public Carbon Text Input Source Services (TIS), UCKeyTranslate,
+LMGetKbdType, IsSecureEventInputEnabled, CoreGraphics keyboard event
+fields and AppKit key equivalents. KeyboardLayoutSnapshot.swift and
+KeyboardLayoutResolver.swift resolve only the existing seven logical
+ASCII letters from native layout tables, including command-modified
+translation; no Apple layout table is copied into the repository and
+no third-party keyboard-remapping dependency is included. The ANSI
+codes remain a reference fixture, not a production fallback.
+
+
+L1 screen area capture: original winMac implementation using Apple public
+AppKit, SwiftUI, CoreGraphics/ImageIO and macOS 14 ScreenCaptureKit APIs.
+Lightshot is a workflow reference only; no proprietary code, assets,
+account integration, cloud services or shortcut behavior copied.
+No new third-party dependencies or license text. Local explicit PNG export only.
+
+L2 local freeze/hotkey/editor: original implementation inspired only by
+Lightshot's documented Mac activation/selection/local annotation and export
+workflow (app.prntscr.com/en/download.html, /en/hotkeys.html, /en/learnmore.html).
+Apple public Carbon RegisterEventHotKey, AppKit focused responder and
+ScreenCaptureKit/CoreGraphics/CoreText. No proprietary source/assets,
+cloud/account/upload, or additional dependency/license. User-selected
+native shortcut has no default or artificial brand-specific reservation:
+macOS exclusive registration decides ownership. An owned capture session
+releases that lease before local selection/editor controls and rearms
+after the session without intercepting an ongoing configured-key press.
+D2 icons are original winMac vector paths and Akış artwork.
+
+P0/F3 raw native speed and reversal hardening: the channel-wise original
+line/fixed/point/attached HID scaling and normalized nonzero integer lines
+follow LinearMouse/EventView/ScrollWheelEventView.swift:transform/scale at
+984333200f1c868638a72e83ff186bb56b5aa8ec (MIT license above). No smoothing
+line-to-pixel conversion is used in the raw path. Exact sender, target,
+revision and bounded routing/backoff policy remain original safety code.
+
+P1 follow-up: bounded recovery of an initial missed drag-window acquisition
+references Rectangle/Snapping/SnappingManager.swift's retry during a genuine
+drag (same MIT ref above). winMac's immutable click-time PID/native-window/
+launch/frame seed, titlebar and translation proof, 4/1-second retry limit,
+topology/focus and reentrant generation cancellation are original. No new
+upstream code, hardware input synthesis, or arbitrary focus substitution.
