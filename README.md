@@ -65,7 +65,7 @@ Select an area, annotate it and copy or save a PNG.
 
 ## Build from source
 
-macOS 14 or later and Swift 6 are required. No external Swift packages.
+macOS 14+ runtime. Build with Xcode 26.3 / Swift 6.2.4 (verified local toolchain). No external Swift packages.
 
 ```sh
 swift test

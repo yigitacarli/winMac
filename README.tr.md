@@ -65,7 +65,7 @@ Bir alan seç, üzerinde düzenleme yap, kopyala ya da PNG olarak kaydet.
 
 ## Kaynaktan derle
 
-macOS 14 veya üstü ve Swift 6 gerekir. Harici Swift paket bağımlılığı yoktur.
+Çalıştırma: macOS 14+. Derleme: Xcode 26.3 / Swift 6.2.4 (doğrulanan yerel araç zinciri). Harici Swift paket bağımlılığı yoktur.
 
 ```sh
 swift test
