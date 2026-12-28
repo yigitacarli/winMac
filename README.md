@@ -1,67 +1,56 @@
 <p align="center">
-  <img src="Resources/Akis.iconset/icon_128x128@2x.png" width="96" height="96" alt="winMac">
+  <img src="Resources/Akis.iconset/icon_128x128@2x.png" width="64" height="64" alt="winMac">
 </p>
 <h1 align="center">winMac</h1>
-<p align="center"><strong>Make your Mac feel familiar.</strong><br>Five everyday tools. One native menu bar app.</p>
-<p align="center">macOS 14+ · English and Turkish · Source preview · <a href="README.tr.md">Türkçe</a></p>
-
-<p align="center">
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/mouse-en-dark.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/mouse-en-light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/journey-en-dark.gif">
-  <img src="docs/images/journey-en-light.gif" width="388" align="top" alt="Animated preview of the six winMac panels.">
-</picture>
-</p>
-<p align="center"><sub>Native panel tour · captured interface states, not live timing.</sub></p>
-
-## Everything in one place
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-en-dark.png">
-  <img src="docs/images/mouse-en-light.png" width="350" align="top" alt="Mouse speed, acceleration and scrolling settings.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/snap-en-dark.png">
-  <img src="docs/images/snap-en-light.png" width="350" align="top" alt="Window snapping and its shortcuts.">
-</picture>
-</p>
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/autoquit-en-dark.png">
-  <img src="docs/images/autoquit-en-light.png" width="350" align="top" alt="Auto Quit settings and app exceptions.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keyboard-en-dark.png">
-  <img src="docs/images/keyboard-en-light.png" width="350" align="top" alt="Windows-style keyboard shortcuts.">
-</picture>
-</p>
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-en-dark.png">
-  <img src="docs/images/screen-en-light.png" width="350" align="top" alt="Screen capture and its shortcut.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/general-en-dark.png">
-  <img src="docs/images/general-en-light.png" width="350" align="top" alt="General settings, permissions and lifecycle controls.">
-</picture>
-</p>
+<p align="center"><strong>Adjust your mouse, snap windows, annotate screenshots.<br>One native menu bar app.</strong></p>
+<p align="center">macOS 14+ · <a href="#build-from-source">Build from source</a> · Source preview · <a href="README.tr.md">Türkçe</a></p>
 
 ## Capture. Mark up. Save.
 
-Select an area, annotate it and copy or save a PNG.
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/capture-en.png">
+    <img src="docs/images/capture-demo-en.gif" width="620" alt="The native screenshot editor adds highlight, arrow and text annotations to a generated checklist.">
+  </picture>
+</p>
+<p align="center"><sub>Real editor states · <a href="docs/images/capture-en.png">Still image</a></sub></p>
+
+## Six panels, one place
 
 <p align="center">
   <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/capture-en.png">
-  <img src="docs/images/capture-demo-en.gif" width="620" alt="The native screenshot editor adds real highlight, arrow and text annotations to a generated checklist.">
-</picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-en-dark.png">
+    <img src="docs/images/mouse-en-light.png" width="350" align="top" alt="Mouse: pointer speed, acceleration and scrolling.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/snap-en-dark.png">
+    <img src="docs/images/snap-en-light.png" width="350" align="top" alt="Snap: window controls and shortcuts.">
+  </picture>
 </p>
 
-<p align="center"><sub>Real editor states on a generated checklist · <a href="docs/images/capture-en.png">Still image</a></sub></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/autoquit-en-dark.png">
+    <img src="docs/images/autoquit-en-light.png" width="350" align="top" alt="Auto Quit and app exclusions.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/keyboard-en-dark.png">
+    <img src="docs/images/keyboard-en-light.png" width="350" align="top" alt="Windows-style keyboard shortcuts.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-en-dark.png">
+    <img src="docs/images/screen-en-light.png" width="350" align="top" alt="Screen capture shortcut and permission.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/general-en-dark.png">
+    <img src="docs/images/general-en-light.png" width="350" align="top" alt="General settings and app lifecycle.">
+  </picture>
+</p>
+
+<p align="center"><sub>Panel tour: <a href="docs/images/journey-en-light.gif">Light</a> · <a href="docs/images/journey-en-dark.gif">Dark</a></sub></p>
 
 ## Build from source
 

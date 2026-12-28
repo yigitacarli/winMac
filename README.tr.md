@@ -1,67 +1,56 @@
 <p align="center">
-  <img src="Resources/Akis.iconset/icon_128x128@2x.png" width="96" height="96" alt="winMac">
+  <img src="Resources/Akis.iconset/icon_128x128@2x.png" width="64" height="64" alt="winMac">
 </p>
 <h1 align="center">winMac</h1>
-<p align="center"><strong>Mac’te alıştığın kontroller.</strong><br>Beş günlük araç, tek bir yerel menü çubuğu uygulamasında.</p>
-<p align="center">macOS 14+ · Türkçe ve İngilizce · Kaynak ön sürüm · <a href="README.md">English</a></p>
-
-<p align="center">
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/mouse-tr-dark.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/mouse-tr-light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/journey-tr-dark.gif">
-  <img src="docs/images/journey-tr-light.gif" width="388" align="top" alt="Altı winMac panelinin hareketli ön izlemesi.">
-</picture>
-</p>
-<p align="center"><sub>Gerçek panel durumlarından sıralı ön izleme · canlı animasyon süresi değildir.</sub></p>
-
-## Her şey bir arada
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-tr-dark.png">
-  <img src="docs/images/mouse-tr-light.png" width="350" align="top" alt="Fare hızı, ivme ve kaydırma ayarları.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/snap-tr-dark.png">
-  <img src="docs/images/snap-tr-light.png" width="350" align="top" alt="Pencere yaslama ve kısayolları.">
-</picture>
-</p>
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/autoquit-tr-dark.png">
-  <img src="docs/images/autoquit-tr-light.png" width="350" align="top" alt="Otomatik çıkış ayarları ve uygulama istisnaları.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keyboard-tr-dark.png">
-  <img src="docs/images/keyboard-tr-light.png" width="350" align="top" alt="Windows tarzı klavye kısayolları.">
-</picture>
-</p>
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-tr-dark.png">
-  <img src="docs/images/screen-tr-light.png" width="350" align="top" alt="Ekran görüntüsü ve kısayolu.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/general-tr-dark.png">
-  <img src="docs/images/general-tr-light.png" width="350" align="top" alt="Genel ayarlar, izinler ve uygulama yönetimi.">
-</picture>
-</p>
+<p align="center"><strong>Fareyi ayarla, pencereleri yasla, ekranı işaretle.<br>Tek menü çubuğu uygulamasında.</strong></p>
+<p align="center">macOS 14+ · <a href="#kaynaktan-derle">Kaynaktan derle</a> · Kaynak ön sürüm · <a href="README.md">English</a></p>
 
 ## Seç. İşaretle. Kaydet.
 
-Bir alan seç, üzerinde düzenleme yap, kopyala ya da PNG olarak kaydet.
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/capture-tr.png">
+    <img src="docs/images/capture-demo-tr.gif" width="620" alt="Yerel ekran düzenleyicisinde örnek kontrol listesine vurgu, ok ve metin ekleme.">
+  </picture>
+</p>
+<p align="center"><sub>Gerçek düzenleyici durumları · <a href="docs/images/capture-tr.png">Sabit görsel</a></sub></p>
+
+## Altı sekme, tek yer
 
 <p align="center">
   <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/capture-tr.png">
-  <img src="docs/images/capture-demo-tr.gif" width="620" alt="Yerel düzenleyicide örnek kontrol listesine vurgu, ok ve metin ekleme.">
-</picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-tr-dark.png">
+    <img src="docs/images/mouse-tr-light.png" width="350" align="top" alt="Fare: imleç hızı, ivme ve kaydırma.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/snap-tr-dark.png">
+    <img src="docs/images/snap-tr-light.png" width="350" align="top" alt="Yaslama: pencere davranışı ve kısayollar.">
+  </picture>
 </p>
 
-<p align="center"><sub>Örnek kontrol listesinde gerçek düzenleyici durumları · <a href="docs/images/capture-tr.png">Sabit görsel</a></sub></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/autoquit-tr-dark.png">
+    <img src="docs/images/autoquit-tr-light.png" width="350" align="top" alt="Otomatik çıkış ve istisnalar.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/keyboard-tr-dark.png">
+    <img src="docs/images/keyboard-tr-light.png" width="350" align="top" alt="Windows tarzı klavye kısayolları.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-tr-dark.png">
+    <img src="docs/images/screen-tr-light.png" width="350" align="top" alt="Ekran görüntüsü kısayolu ve izin.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/general-tr-dark.png">
+    <img src="docs/images/general-tr-light.png" width="350" align="top" alt="Genel ayarlar ve uygulama yönetimi.">
+  </picture>
+</p>
+
+<p align="center"><sub>Panel turu: <a href="docs/images/journey-tr-light.gif">Açık</a> · <a href="docs/images/journey-tr-dark.gif">Koyu</a></sub></p>
 
 ## Kaynaktan derle
 
