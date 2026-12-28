@@ -1,31 +1,71 @@
-# winMac
+<p align="center">
+  <img src="Resources/Akis.iconset/icon_128x128@2x.png" width="96" height="96" alt="winMac">
+</p>
+<h1 align="center">winMac</h1>
+<p align="center"><strong>Make your Mac feel familiar.</strong><br>Five everyday tools. One native menu bar app.</p>
+<p align="center">macOS 14+ · English and Turkish · Source preview · <a href="README.tr.md">Türkçe</a></p>
 
-Familiar Windows controls on your Mac, one click from the menu bar. Adjust an external mouse, snap a window or take a screenshot without opening a settings window.
+<p align="center">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/mouse-en-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/mouse-en-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/journey-en-dark.gif">
+  <img src="docs/images/journey-en-light.gif" width="388" align="top" alt="Animated preview of the six winMac panels.">
+</picture>
+</p>
+<p align="center"><sub>Native panel tour · captured interface states, not live timing.</sub></p>
 
-macOS 14+ · English and Turkish · Source preview · [Türkçe](README.tr.md)
+## Everything in one place
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-en-dark.png">
+  <img src="docs/images/mouse-en-light.png" width="350" align="top" alt="Mouse speed, acceleration and scrolling settings.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/snap-en-dark.png">
+  <img src="docs/images/snap-en-light.png" width="350" align="top" alt="Window snapping and its shortcuts.">
+</picture>
+</p>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/autoquit-en-dark.png">
+  <img src="docs/images/autoquit-en-light.png" width="350" align="top" alt="Auto Quit settings and app exceptions.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keyboard-en-dark.png">
+  <img src="docs/images/keyboard-en-light.png" width="350" align="top" alt="Windows-style keyboard shortcuts.">
+</picture>
+</p>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-en-dark.png">
+  <img src="docs/images/screen-en-light.png" width="350" align="top" alt="Screen capture and its shortcut.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/general-en-dark.png">
+  <img src="docs/images/general-en-light.png" width="350" align="top" alt="General settings, permissions and lifecycle controls.">
+</picture>
+</p>
+
+## Capture. Mark up. Save.
+
+Select an area, annotate it and copy or save a PNG.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-en-dark.png">
-    <img src="docs/images/mouse-en-light.png" width="388" alt="The Mouse panel in winMac, with separate controls for pointer speed, acceleration and scrolling.">
-  </picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/capture-en.png">
+  <img src="docs/images/capture-demo-en.gif" width="620" alt="The native screenshot editor adds real highlight, arrow and text annotations to a generated checklist.">
+</picture>
 </p>
 
-## In the menu bar
+<p align="center"><sub>Real editor states on a generated checklist · <a href="docs/images/capture-en.png">Still image</a></sub></p>
 
-- **Mouse.** Set pointer speed, acceleration and wheel direction for external mice. Adjust scroll speed and smoothing without changing trackpad settings.
-- **Window snapping.** Drag to an edge for a half, a corner for a quarter, or the top edge to maximize. With snapping shortcuts on, Control–Option–Down restores the previous size and position.
-- **Auto Quit.** When you close an app’s last window, winMac checks again before asking the app to quit normally. Add an exception for any app you want to keep open.
-- **Keyboard shortcuts.** Use Ctrl+C, V, X, Z, A, S and F for their Command equivalents in supported apps. In Terminal, Ctrl+C still interrupts a command when no text selection is confirmed.
-- **Screenshots.** Choose an area on the frozen screen, mark it with an arrow, highlight or note, then copy it or save a PNG. Start from the panel or record your own shortcut.
+## Build from source
 
-<p align="center">
-  <img src="docs/images/capture-en.png" width="620" alt="The screenshot editor with an arrow and a highlight on a sample checklist.">
-</p>
-
-## Build and open
-
-This is a source release, not a notarized app download. On macOS 14 or later, with a Swift 6 toolchain installed, run these commands from the source directory:
+macOS 14 or later and Swift 6 are required. No external Swift packages.
 
 ```sh
 swift test
@@ -33,20 +73,21 @@ swift test
 open build/WinMac.app
 ```
 
-The script builds a local app bundle. It uses an ad-hoc signature by default, does not install the app and will not overwrite an existing bundle. To build again, specify a fresh output directory with `WINMAC_OUTPUT_DIR`. To sign with an existing identity, set `WINMAC_SIGN_ID`. There are no external Swift package dependencies.
+<details>
+<summary>Installation, permissions and compatibility</summary>
 
-Click the menu bar icon to enable the features you want. The four background features are off on a fresh install, and the capture shortcut starts unassigned. The panel follows your Mac’s appearance and system app language: Turkish when selected, English otherwise.
+This is a source preview, not a notarized app download. The script builds a local ad-hoc-signed bundle, without installing it or overwriting an existing one. Set `WINMAC_OUTPUT_DIR` for a new output directory and `WINMAC_SIGN_ID` to use an existing authorized local identity.
 
-## Permissions and compatibility
+The four background features start off. Enable only the ones you need. Accessibility lets enabled features respond to input and work with windows; Screen Recording is macOS’s separate permission for screenshots. Capture is always explicit, local, and has no cloud upload or clipboard history. Its global shortcut starts unassigned.
 
-**Accessibility** lets the enabled background features respond to input and work with other apps’ windows. **Screen Recording** is macOS’s separate permission to read screen pixels for a screenshot. winMac captures only when you ask. It keeps the image in memory until you copy, save or discard it; it does not upload screenshots or keep a clipboard history.
+Tested on Apple silicon, not a full macOS/hardware matrix; Intel is unverified. Mouse support is device- and macOS-dependent. Delayed or unverified scrolling targets retain native speed/direction without synthetic smoothing. Global snapping, physical mouse behavior, full-display capture shortcuts and diverse Terminal/IDE contexts still need broader end-to-end verification. Ambiguous keyboard contexts retain native commands.
 
-Tested on Apple silicon; Intel and a full macOS/hardware compatibility matrix have not been verified. Mouse support depends on the device and macOS version. On a delayed or unverified target, native wheel speed and direction continue without synthetic smoothing. The production global snapping route, physical mouse behavior, full-display capture shortcut and diverse terminal/IDE providers still require broader end-to-end validation. Terminal and IDE contexts deliberately keep native behavior when a shortcut would be ambiguous.
+The local signature is not a public Gatekeeper distribution signature. Installable public builds require Developer ID, hardened runtime, notarization and stapling. Do not bypass macOS security checks.
 
-Local ad-hoc and self-signed apps are not Gatekeeper distribution builds. A public binary requires Developer ID, hardened runtime, notarization and stapling. Do not bypass macOS security checks.
+</details>
 
-## Credits and license
+---
 
-winMac adapts mouse handling from [LinearMouse](https://github.com/linearmouse/linearmouse), window snapping from [Rectangle](https://github.com/rxhanson/Rectangle), and last-window behavior from [SwiftQuit](https://github.com/onebadidea/swiftquit). The Akış app icon and panel glyphs are original artwork.
+GPLv3 · [License](LICENSE) · [Notice](NOTICE) · [Upstream licenses](LICENSES/)
 
-winMac is licensed under [GPLv3](LICENSE). See [NOTICE](NOTICE) for source credits and [LICENSES](LICENSES/) for the full upstream licenses.
+Adaptations from [LinearMouse](https://github.com/linearmouse/linearmouse), [Rectangle](https://github.com/rxhanson/Rectangle) and [SwiftQuit](https://github.com/onebadidea/swiftquit). Original Akış icon and interface glyphs.

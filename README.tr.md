@@ -1,31 +1,71 @@
-# winMac
+<p align="center">
+  <img src="Resources/Akis.iconset/icon_128x128@2x.png" width="96" height="96" alt="winMac">
+</p>
+<h1 align="center">winMac</h1>
+<p align="center"><strong>Mac’te alıştığın kontroller.</strong><br>Beş günlük araç, tek bir yerel menü çubuğu uygulamasında.</p>
+<p align="center">macOS 14+ · Türkçe ve İngilizce · Kaynak ön sürüm · <a href="README.md">English</a></p>
 
-Windows’tan alıştığın kontroller Mac’inde, menü çubuğundan tek tık uzakta. Ayrı bir ayarlar penceresi açmadan harici fareni ayarla, pencereleri ekranın kenarına yasla veya ekran görüntüsü al.
+<p align="center">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/mouse-tr-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/mouse-tr-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/journey-tr-dark.gif">
+  <img src="docs/images/journey-tr-light.gif" width="388" align="top" alt="Altı winMac panelinin hareketli ön izlemesi.">
+</picture>
+</p>
+<p align="center"><sub>Gerçek panel durumlarından sıralı ön izleme · canlı animasyon süresi değildir.</sub></p>
 
-macOS 14+ · Türkçe ve İngilizce · Kaynak ön sürüm · [English](README.md)
+## Her şey bir arada
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-tr-dark.png">
+  <img src="docs/images/mouse-tr-light.png" width="350" align="top" alt="Fare hızı, ivme ve kaydırma ayarları.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/snap-tr-dark.png">
+  <img src="docs/images/snap-tr-light.png" width="350" align="top" alt="Pencere yaslama ve kısayolları.">
+</picture>
+</p>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/autoquit-tr-dark.png">
+  <img src="docs/images/autoquit-tr-light.png" width="350" align="top" alt="Otomatik çıkış ayarları ve uygulama istisnaları.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keyboard-tr-dark.png">
+  <img src="docs/images/keyboard-tr-light.png" width="350" align="top" alt="Windows tarzı klavye kısayolları.">
+</picture>
+</p>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-tr-dark.png">
+  <img src="docs/images/screen-tr-light.png" width="350" align="top" alt="Ekran görüntüsü ve kısayolu.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/general-tr-dark.png">
+  <img src="docs/images/general-tr-light.png" width="350" align="top" alt="Genel ayarlar, izinler ve uygulama yönetimi.">
+</picture>
+</p>
+
+## Seç. İşaretle. Kaydet.
+
+Bir alan seç, üzerinde düzenleme yap, kopyala ya da PNG olarak kaydet.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mouse-tr-dark.png">
-    <img src="docs/images/mouse-tr-light.png" width="388" alt="winMac Fare panelinde imleç hızı, ivme ve kaydırma ayarları.">
-  </picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/capture-tr.png">
+  <img src="docs/images/capture-demo-tr.gif" width="620" alt="Yerel düzenleyicide örnek kontrol listesine vurgu, ok ve metin ekleme.">
+</picture>
 </p>
 
-## Menü çubuğunda neler var?
+<p align="center"><sub>Örnek kontrol listesinde gerçek düzenleyici durumları · <a href="docs/images/capture-tr.png">Sabit görsel</a></sub></p>
 
-- **Fare.** Harici farelerin imleç hızını, ivmesini ve tekerlek yönünü ayarla. Kaydırma hızını ve yumuşaklığını değiştirirken trackpad ayarları aynı kalır.
-- **Pencere yaslama.** Bir pencereyi ekranın yarısına yerleştirmek için kenara, çeyreğine yerleştirmek için köşeye sürükle. Üst kenar pencereyi büyütür. Yaslama kısayolları açıkken Control–Option–Aşağı ile pencereyi önceki boyutuna ve konumuna döndürebilirsin.
-- **Otomatik çıkış.** Son pencereyi kapattığında winMac açık pencere kalmadığını yeniden kontrol eder ve uygulamadan normal yolla çıkmasını ister. Açık kalmasını istediğin uygulamaları hariç tutabilirsin.
-- **Klavye kısayolları.** Desteklenen uygulamalarda Ctrl+C, V, X, Z, A, S ve F, Command karşılıkları gibi çalışır. Terminal’de metin seçimi doğrulanmadığında Ctrl+C çalışan komutu kesmeye devam eder.
-- **Ekran görüntüsü.** Donmuş ekrandan bir alan seç, ok çiz, vurgula veya not ekle. Sonucu kopyala ya da PNG olarak kaydet. Çekimi panelden veya kendi seçtiğin kısayolla başlatabilirsin.
+## Kaynaktan derle
 
-<p align="center">
-  <img src="docs/images/capture-tr.png" width="620" alt="Örnek bir kontrol listesine ok ve vurgu eklenmiş ekran görüntüsü düzenleyicisi.">
-</p>
-
-## Derleme ve açılış
-
-Bu sürüm kaynak kod olarak sunuluyor; Apple tarafından notarize edilmiş bir uygulama indirmesi değildir. macOS 14 veya üstünde, Swift 6 araç zinciri kuruluysa kaynak klasöründe şu komutları çalıştır:
+macOS 14 veya üstü ve Swift 6 gerekir. Harici Swift paket bağımlılığı yoktur.
 
 ```sh
 swift test
@@ -33,20 +73,21 @@ swift test
 open build/WinMac.app
 ```
 
-Betik yerel bir uygulama paketi üretir. Varsayılan olarak ad-hoc imza kullanır; uygulamayı kurmaz ve mevcut paketin üzerine yazmaz. Sonraki derlemede `WINMAC_OUTPUT_DIR` ile yeni bir çıktı klasörü seçebilirsin. Mevcut bir imzalama kimliği kullanmak için `WINMAC_SIGN_ID` tanımla. Harici Swift paket bağımlılığı yoktur.
+<details>
+<summary>Kurulum, izinler ve uyumluluk</summary>
 
-Menü çubuğundaki simgeye tıklayıp istediğin özellikleri aç. Yeni kurulumda dört arka plan özelliği kapalıdır; ekran görüntüsü kısayolu atanmamıştır. Panel Mac’inin açık veya koyu görünümünü izler; sistem uygulama dili Türkçe ise Türkçe, diğer durumlarda İngilizce açılır.
+Bu sürüm kaynak kod ön sürümüdür; Apple tarafından notarize edilmiş bir uygulama indirmesi değildir. Betik yerel ad-hoc imzalı paket üretir; uygulamayı kurmaz ve mevcut paketin üzerine yazmaz. Yeni çıktı dizini için `WINMAC_OUTPUT_DIR`, mevcut ve yetkili yerel imzalama kimliği için `WINMAC_SIGN_ID` kullanabilirsin.
 
-## İzinler ve uyumluluk
+Dört arka plan özelliği başlangıçta kapalıdır. Yalnızca istediğin özellikleri aç. Erişilebilirlik, açtığın özelliklerin girdilere yanıt vermesini ve pencerelerle çalışmasını sağlar; Ekran Kaydı macOS’un ekran görüntüsü için verdiği ayrı izindir. Görüntü yalnız açık isteğinle, yerel olarak alınır; buluta yükleme ve pano geçmişi yoktur. Global ekran görüntüsü kısayolu başlangıçta atanmamıştır.
 
-**Erişilebilirlik** izni, açtığın arka plan özelliklerinin girdiye yanıt vermesini ve diğer uygulamaların pencereleriyle çalışmasını sağlar. **Ekran Kaydı**, tek bir ekran görüntüsü için bile macOS’un ekran piksellerini okumaya verdiği ayrı izindir. winMac yalnızca sen istediğinde görüntü alır. Görüntü kopyalanana, kaydedilene veya iptal edilene kadar bellekte kalır; winMac görüntü yüklemez ve pano geçmişi tutmaz.
+Apple silicon üzerinde denendi. Intel ve farklı macOS/donanım uyumluluğu kapsamlı doğrulanmadı. Fare desteği aygıta ve macOS sürümüne bağlıdır. Geciken veya doğrulanamayan hedefte özgün hız/yön uygulanır, sentetik yumuşatma devreye girmez. Gerçek global yaslama, fiziksel fare davranışı, tam ekran yakalama kısayolu ve farklı Terminal/IDE sağlayıcıları daha geniş uçtan uca doğrulama gerektirir. Belirsiz klavye bağlamlarında yerleşik komutlar korunur.
 
-Apple silicon üzerinde denendi; Intel ve farklı macOS/donanım uyumluluğu kapsamlı doğrulanmadı. Fare desteği aygıta ve macOS sürümüne bağlıdır. Geciken veya doğrulanamayan hedefte özgün hız/yön uygulanır, sentetik yumuşatma devreye girmez. Gerçek global yaslama, fiziksel fare davranışı, tam ekran yakalama kısayolu ve farklı Terminal/IDE sağlayıcıları daha geniş uçtan uca doğrulama gerektirir. Terminal ve IDE’lerde bağlam belirsizse yerleşik kısayol korunur.
+Yerel imza Gatekeeper dağıtım imzası değildir. Herkese açık kurulum paketi Developer ID, hardened runtime, notarization ve stapling gerektirir. macOS güvenlik denetimlerini aşma.
 
-Yerel ad-hoc ve self-signed paketler Gatekeeper dağıtım paketi değildir. Herkese açık binary dağıtımı Developer ID, hardened runtime, notarization ve stapling gerektirir. macOS güvenlik denetimlerini aşma.
+</details>
 
-## Kaynaklar ve lisans
+---
 
-winMac fare denetiminde [LinearMouse](https://github.com/linearmouse/linearmouse), pencere yaslamada [Rectangle](https://github.com/rxhanson/Rectangle), son pencere kapanışında [SwiftQuit](https://github.com/onebadidea/swiftquit) kaynaklarından uyarlamalar içerir. Akış uygulama simgesi ve panel ikonları winMac için tasarlandı.
+GPLv3 · [Lisans](LICENSE) · [Atıflar](NOTICE) · [Kaynak lisansları](LICENSES/)
 
-winMac [GPLv3](LICENSE) lisanslıdır. Kaynak atıfları için [NOTICE](NOTICE), özgün lisans metinleri için [LICENSES](LICENSES/) klasörüne bakabilirsin.
+[LinearMouse](https://github.com/linearmouse/linearmouse), [Rectangle](https://github.com/rxhanson/Rectangle) ve [SwiftQuit](https://github.com/onebadidea/swiftquit) kaynaklarından uyarlamalar. Özgün Akış simgesi ve arayüz ikonları.
