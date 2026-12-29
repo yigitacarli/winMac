@@ -31,12 +31,23 @@ final class CaptureSelectionView: NSView {
         setAccessibilityHelp(L10n.text("Fare ile sürükle veya Boşluk ile başla. Seçili alanı sürükleyerek taşı, kenarlardan boyutlandır. Oklar taşır, Shift ve oklar boyutu değiştirir, Option hassas ayar. Alanı seç veya Enter onaylar, Escape iptal."))
         confirmButton.bezelStyle = .rounded
         confirmButton.controlSize = .regular
-        confirmButton.bezelColor = .controlAccentColor
+        updateConfirmAccent()
         confirmButton.setAccessibilityLabel(L10n.text("Seçili alanı onayla"))
         confirmButton.isHidden = true
         addSubview(confirmButton)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unsupported") }
+    private func updateConfirmAccent() {
+        let dark=WinMacAccentPalette.dark(effectiveAppearance)
+        confirmButton.bezelColor=WinMacAccentPalette.prominentColor(dark:dark)
+        confirmButton.attributedTitle=NSAttributedString(string:L10n.text("Alanı seç ↵"),
+            attributes:[.foregroundColor:WinMacAccentPalette.prominentInk(dark:dark),
+                        .font:confirmButton.font ?? NSFont.systemFont(ofSize:NSFont.systemFontSize)])
+    }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateConfirmAccent()
+    }
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

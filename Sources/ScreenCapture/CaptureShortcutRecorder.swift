@@ -117,7 +117,7 @@ struct CaptureShortcutRecorder: NSViewRepresentable {
         override func draw(_ dirtyRect: NSRect) {
             let box = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
             NSColor.controlBackgroundColor.setFill(); box.fill()
-            NSColor.controlAccentColor.setStroke(); box.lineWidth = 1; box.stroke()
+            WinMacAccentPalette.readableInk(dark:WinMacAccentPalette.dark(effectiveAppearance)).setStroke(); box.lineWidth = 1; box.stroke()
             let text = L10n.text("Tuş birleşimine bas ve bırak") as NSString
             let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.labelColor]
             let size = text.size(withAttributes: attrs)

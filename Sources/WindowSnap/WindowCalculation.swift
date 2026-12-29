@@ -81,6 +81,29 @@ public struct WindowCalculation {
         return nil
     }
 
+    /// Proven native top-clamp behavior: a titled window may stop at the
+    /// visible screen top while the pointer continues through the menu-bar
+    /// inset to the physical snap edge. Keep this exception exact, local to
+    /// maximize, and require measurable same-direction window movement.
+    static func provesTopClampMotion(initial: CGRect, down: CGPoint, current: CGRect,
+                                     pointer: CGPoint, screens: [SnapScreen]) -> Bool {
+        guard valid(initial), valid(current), sameSize(initial.size,current.size),
+              down.x.isFinite, down.y.isFinite, pointer.x.isFinite, pointer.y.isFinite,
+              initial.contains(down), down.y >= initial.maxY - min(32,initial.height),
+              let plan=dragPlan(at:pointer,screens:screens,gaps:0), plan.action == .maximize,
+              let origin=screenContaining(initial,screens:screens), origin.id==plan.screen.id,
+              let live=screenContaining(current,screens:screens), live.id==plan.screen.id
+        else { return false }
+        let cap=plan.screen.visibleFrame.maxY, headroom=cap-initial.maxY
+        let dy=pointer.y-down.y, dx=pointer.x-down.x
+        let wx=current.minX-initial.minX, wy=current.minY-initial.minY
+        // The cap must actually explain the motion, not merely be nearby.
+        // Stationary windows and unrelated horizontal translations fail.
+        return dy>=15 && headroom>=1 && wy>=1 &&
+            initial.maxY+dy>=cap && abs(current.maxY-cap)<=1 &&
+            abs(wy-headroom)<=1 && abs(wx-dx)<=12
+    }
+
     /// Rectangle ScreenDetection chooses the largest area intersection, not
     /// just the centre of a window straddling displays.
     static func screenContaining(_ window: CGRect, screens: [SnapScreen]) -> SnapScreen? {

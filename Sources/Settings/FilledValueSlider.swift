@@ -133,9 +133,10 @@ final class FilledSliderControl: NSSlider {
             let outline = NSBezierPath(roundedRect: track, xRadius: FilledSliderMetrics.radius,
                                        yRadius: FilledSliderMetrics.radius)
             let label = NSColor.labelColor
-            let accent = NSColor.controlAccentColor
-            let dark=effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua
-            let trackColor=NSColor(srgbRed:dark ? 0.32 : 0.77,green:dark ? 0.35 : 0.80,blue:dark ? 0.40 : 0.84,alpha:1)
+            let accent = WinMacAccentPalette.color(appearance:effectiveAppearance)
+            // Neutral system ink for the inactive track; preserve the
+            // semantic accent fill, thumb, focus and all interactions.
+            let trackColor=NSColor.labelColor.withAlphaComponent(0.23)
             trackColor.setFill(); outline.fill()
             let fraction=sliderScale.fraction(doubleValue,in:range)
             NSGraphicsContext.saveGraphicsState()
@@ -149,7 +150,7 @@ final class FilledSliderControl: NSSlider {
             let center=track.minX+track.width*fraction
             let thumb=NSBezierPath(ovalIn:NSRect(x:center-d/2,y:track.midY-d/2,width:d,height:d))
             (isEnabled ? NSColor.white : NSColor.controlBackgroundColor).setFill(); thumb.fill()
-            (isEnabled ? NSColor.separatorColor : NSColor.tertiaryLabelColor).setStroke()
+            (isEnabled ? WinMacAccentPalette.readableInk(dark:WinMacAccentPalette.dark(effectiveAppearance)).withAlphaComponent(0.65) : NSColor.tertiaryLabelColor).setStroke()
             thumb.lineWidth=0.7; thumb.stroke()
             let text=format.formatted(doubleValue) as NSString
             let attrs:[NSAttributedString.Key:Any] = [
@@ -160,7 +161,7 @@ final class FilledSliderControl: NSSlider {
             text.draw(at:NSPoint(x:valueRect.maxX-size.width,y:valueRect.midY-size.height/2),withAttributes:attrs)
             if isEnabled && keyboardFocusCue && window?.firstResponder === self {
                 let cue = NSBezierPath(roundedRect: track.insetBy(dx: -7, dy: -6), xRadius: 6, yRadius: 6)
-                accent.setStroke()
+                WinMacAccentPalette.readableInk(dark:WinMacAccentPalette.dark(effectiveAppearance)).setStroke()
                 cue.lineWidth = 1.5
                 cue.stroke()
             }

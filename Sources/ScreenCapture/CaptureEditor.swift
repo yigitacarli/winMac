@@ -96,6 +96,11 @@ struct CaptureEditor: View {
     @FocusState private var textFocused: Bool
     @State private var showColors = false
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.colorScheme) private var colorScheme
+    private var dark: Bool { colorScheme == .dark }
+    private var appAccent: Color { Color(nsColor:WinMacAccentPalette.color(dark:dark)) }
+    private var prominentInk: Color { Color(nsColor:WinMacAccentPalette.prominentInk(dark:dark)) }
+    private var prominentAccent: Color { Color(nsColor:WinMacAccentPalette.prominentColor(dark:dark)) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -108,7 +113,9 @@ struct CaptureEditor: View {
                         .onSubmit { document.commitText() }
                     colorPicker
                     Button(L10n.text("İptal")) { document.cancelText() }
-                    Button(L10n.text("Ekle")) { document.commitText() }.buttonStyle(.borderedProminent)
+                    Button { document.commitText() } label: {
+                        Text(L10n.text("Ekle")).foregroundStyle(prominentInk)
+                    }.buttonStyle(.borderedProminent).tint(prominentAccent)
                         .disabled(document.textDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }.padding(10).disabled(saving)
             } else {
@@ -175,6 +182,7 @@ struct CaptureEditor: View {
         }
         .frame(minWidth: 360, minHeight: 200)
         .background(Color(nsColor: .windowBackgroundColor))
+        .tint(appAccent)
         .onExitCommand { if document.textAnchor != nil { document.cancelText() } else { cancel() } }
     }
     private var pixelDimensions: some View {
@@ -188,8 +196,8 @@ struct CaptureEditor: View {
             ForEach(CaptureTool.allCases) { tool in
                 Button { document.select(tool) } label: {
                     WinMacGlyphView(tool.glyph,size:22)
-                        .foregroundStyle(document.tool == tool ? Color.accentColor : Color(nsColor: .labelColor)).frame(width: 28, height: 28)
-                        .background(document.tool == tool ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 5))
+                        .foregroundStyle(document.tool == tool ? Color(nsColor:WinMacAccentPalette.readableInk(dark:dark)) : Color(nsColor: .labelColor)).frame(width: 28, height: 28)
+                        .background(document.tool == tool ? appAccent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 5))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(tool.title).accessibilityLabel(tool.title)
@@ -232,7 +240,9 @@ struct CaptureEditor: View {
         HStack(spacing: 8) {
             Button(L10n.text("İptal"), action: cancel)
             Button(L10n.text("Kaydet…"), action: save).help(L10n.text("Command veya Control + S"))
-            Button(L10n.text("Kopyala"), action: copy).buttonStyle(.borderedProminent).help(L10n.text("Command veya Control + C"))
+            Button(action:copy) {
+                Text(L10n.text("Kopyala")).foregroundStyle(prominentInk)
+            }.buttonStyle(.borderedProminent).tint(prominentAccent).help(L10n.text("Command veya Control + C"))
         }.disabled(document.textAnchor != nil)
     }
 }

@@ -69,7 +69,7 @@ This is a source preview, not a notarized app download. The script builds a loca
 
 The four background features start off. Enable only the ones you need. Accessibility lets enabled features respond to input and work with windows; Screen Recording is macOS’s separate permission for screenshots. Capture is always explicit, local, and has no cloud upload or clipboard history. Its global shortcut starts unassigned.
 
-Tested on Apple silicon, not a full macOS/hardware matrix; Intel is unverified. Mouse support is device- and macOS-dependent. Delayed or unverified scrolling targets retain native speed/direction without synthetic smoothing. Global snapping, physical mouse behavior, full-display capture shortcuts and diverse Terminal/IDE contexts still need broader end-to-end verification. Ambiguous keyboard contexts retain native commands.
+Tested on Apple silicon, not a full macOS/hardware matrix; Intel is unverified. Mouse support is device- and macOS-dependent. Delayed or unverified scrolling targets retain native speed/direction without synthetic smoothing. Window snapping now handles the verified system Dock compositor cover and macOS native top-edge clamp without relaxing window-identity safeguards. Global snapping, physical mouse behavior, full-display capture shortcuts and diverse Terminal/IDE contexts still need broader end-to-end verification. Ambiguous keyboard contexts retain native commands.
 
 The local signature is not a public Gatekeeper distribution signature. Installable public builds require Developer ID, hardened runtime, notarization and stapling. Do not bypass macOS security checks.
 

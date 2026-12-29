@@ -60,6 +60,7 @@ final class FeatureRuntime: ObservableObject {
             case (.autoQuit, false): SwiftQuitEngine.shared.stop()
             }
         },
+        prepareDrag: { SnapWindowAccess.prepareClickSeedLookup() },
         cancelDrag: { EventTapManager.shared.invalidateSnapContext() },
         cancelScroll: { EventTapManager.shared.cancelScrollMotion() },
         pendingKeyboardRelease: { CtrlToCmdMapper.shared.hasPendingRelease },
@@ -81,6 +82,7 @@ final class FeatureRuntime: ObservableObject {
 
     private let preferences: () -> FeatureServicePlan
     private let change: (FeatureService, Bool) -> Void
+    private let prepareDrag: () -> Void
     private let cancelDrag: () -> Void
     private let cancelScroll: () -> Void
     private let pendingKeyboardRelease: () -> Bool
@@ -92,6 +94,7 @@ final class FeatureRuntime: ObservableObject {
 
     init(preferences: @escaping () -> FeatureServicePlan,
          change: @escaping (FeatureService, Bool) -> Void,
+         prepareDrag: @escaping () -> Void = {},
          cancelDrag: @escaping () -> Void = {},
          cancelScroll: @escaping () -> Void = {},
          pendingKeyboardRelease: @escaping () -> Bool = { false },
@@ -106,6 +109,7 @@ final class FeatureRuntime: ObservableObject {
          }) {
         self.preferences = preferences
         self.change = change
+        self.prepareDrag = prepareDrag
         self.cancelDrag = cancelDrag
         self.cancelScroll = cancelScroll
         self.pendingKeyboardRelease = pendingKeyboardRelease
@@ -149,6 +153,7 @@ final class FeatureRuntime: ObservableObject {
         let before = requestedServices
         isActive = isTrusted && !isPaused && !terminated
         let next = isActive ? preferences() : FeatureServicePlan()
+        if !previousPlan.snapDrag && next.snapDrag { prepareDrag() }
         if previousPlan.snapDrag && !next.snapDrag { cancelDrag() }
         if previousPlan.mouse && !next.mouse { cancelScroll() }
         previousPlan = next

@@ -47,6 +47,21 @@ final class FeatureRuntimeTests: XCTestCase {
         XCTAssertTrue(plan.autoQuit); XCTAssertTrue(plan.snapShortcuts)
     }
 
+    func testSnapWarmupRequestedOnlyWhenDragBecomesActiveBeforeTapStarts() {
+        var plan=FeatureServicePlan(keyboard:true)
+        var transitions:[String]=[]
+        let runtime=FeatureRuntime(preferences:{plan},change:{ service,start in
+            if service == .eventTap && start {transitions.append("tap")}
+        },prepareDrag:{transitions.append("warm")})
+        runtime.setTrusted(true)
+        XCTAssertEqual(transitions,["tap"])
+        plan.snapDrag=true;runtime.refreshPreferences()
+        runtime.refreshPreferences()
+        XCTAssertEqual(transitions,["tap","warm"])
+        runtime.setPaused(true);runtime.setPaused(false)
+        XCTAssertEqual(transitions,["tap","warm","warm","tap"])
+    }
+
     func testMouseOnlyDoesNotStartOrDrainKeyboardDragTap() {
         XCTAssertEqual(FeatureServicePlan(mouse: true).services, [.mouse])
         XCTAssertEqual(FeatureServicePlan(mouse: true, keyboard: true).services, [.mouse, .eventTap])

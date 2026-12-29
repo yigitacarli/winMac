@@ -113,7 +113,8 @@ struct LiveSettingsPanel: View {
             beginScreenCapture: { capture.begin(closePanel: closeForCapture) },
             resumeScreenEditor: { capture.resumeEditor(closePanel: closeForCapture) }, cancelScreenEditor: { capture.cancel() },
             beginShortcutRecording: { captureHotKey.beginRecording() }, endShortcutRecording: { captureHotKey.cancelRecording() },
-            assignCaptureShortcut: { captureHotKey.assign($0) }
+            assignCaptureShortcut: { captureHotKey.assign($0) },
+            backdropMode: .nativePopover
         )
         .onAppear { settings.refreshLoginItemStatus(); permissions.checkPermissions() }
     }
@@ -140,6 +141,7 @@ struct SettingsPanel: View {
     // states without changing the Mac's accessibility preferences.
     var accessibilityFixture: PanelAccessibilityFixture? = nil
     var shortcutRecordingFixture = false
+    var backdropMode: PanelBackdropMode = .opaqueFixture
 
     @State private var recordingShortcut: UUID?
     @State private var bareShortcutConfirmation: CaptureShortcut?
@@ -151,6 +153,7 @@ struct SettingsPanel: View {
     @State private var railFocus = PanelRailFocus()
     @State private var hoveredTab: PanelTab?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
@@ -167,7 +170,8 @@ struct SettingsPanel: View {
             .clipped()
         }
         .frame(width: PanelRailMetrics.width)
-        .background(panelBase)
+        .background(panelRootBackground)
+        .tint(Color(nsColor:WinMacAccentPalette.color(dark:dark)))
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { focusTabQuietly(selection.tab) }
         .onChange(of: selection.focusRevision) { _, _ in
@@ -195,6 +199,20 @@ struct SettingsPanel: View {
 
     private var shouldReduceMotion: Bool {
         accessibilityFixture?.reduceMotion ?? reduceMotion
+    }
+
+    private var shouldReduceTransparency: Bool {
+        accessibilityFixture?.reduceTransparency ?? reduceTransparency
+    }
+
+    private var panelRootBackground: Color {
+        if backdropMode.showsNativeMaterial(highContrast:highContrast,reduceTransparency:shouldReduceTransparency) {
+            // The native NSPopover supplies the single material, corner,
+            // border and shadow. No secondary blur layer or color mask.
+            return .clear
+        }
+        if highContrast || shouldReduceTransparency { return Color(nsColor:.windowBackgroundColor) }
+        return panelBase
     }
 
     private var tabRail: some View {
@@ -309,17 +327,23 @@ struct SettingsPanel: View {
         highContrast ? Color.primary : Color(nsColor:NSColor(srgbRed:dark ? 0.694:0.384,
             green:dark ? 0.722:0.416,blue:dark ? 0.765:0.451,alpha:1))
     }
-    private var panelBase: Color {
-        highContrast ? Color(nsColor:.windowBackgroundColor) :
-            Color(nsColor:NSColor(srgbRed:dark ? 0.145:0.945,green:dark ? 0.157:0.953,blue:dark ? 0.188:0.965,alpha:1))
-    }
+    private var solidSurfaces: Bool { highContrast || shouldReduceTransparency }
+    private var panelBase: Color { Color(nsColor:.windowBackgroundColor) }
     private var groupSurface: Color {
-        highContrast ? Color(nsColor:.controlBackgroundColor) :
-            Color(nsColor:NSColor(srgbRed:dark ? 0.188:1,green:dark ? 0.204:1,blue:dark ? 0.239:1,alpha:1))
+        // Neutral translucent inset, not a second material. The native
+        // popover remains the sole backdrop and the system appearance
+        // supplies its tone. Reduce Transparency/contrast use opaque
+        // semantic control surfaces.
+        solidSurfaces ? Color(nsColor:.controlBackgroundColor) :
+            Color.white.opacity(dark ? 0.10 : 0.55)
+    }
+    private var keycapSurface: Color {
+        solidSurfaces ? Color(nsColor:.windowBackgroundColor) :
+            Color.primary.opacity(dark ? 0.08 : 0.055)
     }
     private var groupBorder: Color {
-        highContrast ? Color(nsColor:.separatorColor) :
-            Color(nsColor:NSColor(srgbRed:dark ? 0.26:0.86,green:dark ? 0.28:0.88,blue:dark ? 0.32:0.91,alpha:1))
+        solidSurfaces ? Color(nsColor:.separatorColor) :
+            Color.primary.opacity(dark ? 0.16 : 0.10)
     }
     private var rule: some View { Rectangle().fill(groupBorder.opacity(highContrast ? 1 : 0.72)).frame(height:1) }
     private func group<Content:View>(@ViewBuilder _ content:() -> Content) -> some View {
@@ -348,7 +372,7 @@ struct SettingsPanel: View {
     private func keycap(_ text:String) -> some View {
         Text(text).font(.system(size:11.5,weight:.medium,design:.monospaced))
             .padding(.horizontal,7).padding(.vertical,3)
-            .background(panelBase,in:RoundedRectangle(cornerRadius:5))
+            .background(keycapSurface,in:RoundedRectangle(cornerRadius:5))
             .overlay(RoundedRectangle(cornerRadius:5).strokeBorder(groupBorder,lineWidth:0.5))
     }
 
@@ -805,10 +829,16 @@ struct SettingsPanel: View {
                     if status.captureEditorSuspended {
                         Button(L10n.text("İptal"),action:cancelScreenEditor).controlSize(.small)
                             .accessibilityLabel(L10n.text("Ekran görüntüsü düzenlemesini iptal et"))
-                        Button(L10n.text("Dön"),action:resumeScreenEditor).buttonStyle(.borderedProminent)
+                        Button(action:resumeScreenEditor) {
+                            Text(L10n.text("Dön")).foregroundStyle(Color(nsColor:WinMacAccentPalette.prominentInk(dark:dark)))
+                        }.buttonStyle(.borderedProminent)
+                            .tint(Color(nsColor:WinMacAccentPalette.prominentColor(dark:dark)))
                             .accessibilityLabel(L10n.text("Düzenlemeye dön")).controlSize(.regular)
                     } else if status.screenCaptureAvailable && recordingShortcut == nil {
-                        Button(L10n.text("Alan seç"),action:beginScreenCapture).buttonStyle(.borderedProminent)
+                        Button(action:beginScreenCapture) {
+                            Text(L10n.text("Alan seç")).foregroundStyle(Color(nsColor:WinMacAccentPalette.prominentInk(dark:dark)))
+                        }.buttonStyle(.borderedProminent)
+                            .tint(Color(nsColor:WinMacAccentPalette.prominentColor(dark:dark)))
                             .controlSize(.regular)
                     } else {
                         Button(L10n.text("Alan seç"),action:beginScreenCapture).buttonStyle(.bordered)
@@ -868,7 +898,12 @@ struct SettingsPanel: View {
                     Text(L10n.text("Ekran kaydı izni"))
                     Spacer(minLength:4)
                     if status.screenCapturePermitted { permissionStatus(L10n.text("İzin verildi")) }
-                    else if !status.paused { Button(L10n.text("İzin ver"),action:requestScreenPermission).buttonStyle(.borderedProminent).controlSize(.small) }
+                    else if !status.paused {
+                        Button(action:requestScreenPermission) {
+                            Text(L10n.text("İzin ver")).foregroundStyle(Color(nsColor:WinMacAccentPalette.prominentInk(dark:dark)))
+                        }.buttonStyle(.borderedProminent)
+                            .tint(Color(nsColor:WinMacAccentPalette.prominentColor(dark:dark))).controlSize(.small)
+                    }
                     else { Text(L10n.text("İzin gerekli")).foregroundStyle(.primary) }
                 }.frame(minHeight:27.5)
             }

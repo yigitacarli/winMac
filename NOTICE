@@ -239,3 +239,10 @@ drag (same MIT ref above). winMac's immutable click-time PID/native-window/
 launch/frame seed, titlebar and translation proof, 4/1-second retry limit,
 topology/focus and reentrant generation cancellation are original. No new
 upstream code, hardware input synthesis, or arbitrary focus substitution.
+
+P1 drag acquisition correction: Rectangle's same referenced
+AccessibilityElement.swift excludes system Dock/WindowManager during window
+candidate discovery. winMac's exact canonical Dock full-display compositor
+exception, immutable predispatch seed, native ID/focus and translation
+proof, and positive native visible-top clamp proof are original, narrower
+safety rules. No additional upstream code or new license dependency.

@@ -246,7 +246,13 @@ public final class EventTapManager: @unchecked Sendable {
 
         // Capture the current running generation so queued drag events cannot
         // affect a later resumed session.
-        guard let ticket = lifecycle.runningTicket() else { return Unmanaged.passUnretained(event) }
+        if type == .leftMouseDown || type == .leftMouseDragged || type == .leftMouseUp {
+            MainActor.assumeIsolated { SnapRouteDiagnostics.received(type) }
+        }
+        guard let ticket = lifecycle.runningTicket() else {
+            MainActor.assumeIsolated { SnapRouteDiagnostics.mark(.staleTicket) }
+            return Unmanaged.passUnretained(event)
+        }
         // Capture the coordinate of the actual event, not a later read of
         // the live pointer. Convert the Quartz coordinate once on the main tap.
         if type == .leftMouseDown || type == .leftMouseDragged || type == .leftMouseUp {
@@ -254,14 +260,24 @@ public final class EventTapManager: @unchecked Sendable {
             let rawNumber = type == .leftMouseDown ? event.getIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent) : 0
             let number = rawNumber > 0 ? CGWindowID(exactly: rawNumber) : nil
             guard let primaryMaxY = MainActor.assumeIsolated({ NSScreen.screens.first?.frame.maxY }) else {
+                MainActor.assumeIsolated { SnapRouteDiagnostics.mark(.noScreen) }
                 return Unmanaged.passUnretained(event)
             }
             let point = Self.snapPoint(fromQuartz: quartz, primaryMaxY: primaryMaxY)
             let contextGeneration = MainActor.assumeIsolated { snapContext.generation }
+            let eventTarget = type == .leftMouseDown ? event.getIntegerValueField(.eventTargetUnixProcessID) : 0
+            let pinnedSeed: SnapDragSeed? = MainActor.assumeIsolated {
+                guard type == .leftMouseDown, FeatureRuntime.shared.isActive,
+                      FeatureDefaults.windowSnapEnabled(.standard),
+                      (UserDefaults.standard.object(forKey: "dragToSnapEnabled") as? Bool ?? true) else { return nil }
+                return SnapWindowAccess.clickSeed(at: point, eventNumber: number, eventTarget: eventTarget)
+            }
             DispatchQueue.main.async {
-                guard self.lifecycle.isCurrent(ticket), self.snapContext.isCurrent(contextGeneration) else { return }
+                guard self.lifecycle.isCurrent(ticket) else { SnapRouteDiagnostics.mark(.staleTicket); return }
+                guard self.snapContext.isCurrent(contextGeneration) else { SnapRouteDiagnostics.mark(.staleContext); return }
+                SnapRouteDiagnostics.routed(type)
                 switch type {
-                case .leftMouseDown: SnapEngine.shared.handleMouseDown(point: point, eventNumber: number)
+                case .leftMouseDown: SnapEngine.shared.handleMouseDown(point: point, eventNumber: number, pinnedSeed: pinnedSeed, requiresPinnedSeed: true)
                 case .leftMouseDragged: SnapEngine.shared.handleMouseDrag(point: point)
                 case .leftMouseUp: SnapEngine.shared.handleMouseUp(point: point)
                 default: break

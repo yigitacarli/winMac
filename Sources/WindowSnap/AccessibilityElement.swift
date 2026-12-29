@@ -23,6 +23,126 @@ enum SnapWindowAccess {
         }
     }
 
+    private static var lookupWarming = false
+    private static var lookupWarm = false
+
+    /// WindowServer metadata has a measured first-call setup cost. Pay it
+    /// once, asynchronously on feature enable, never on the input callback.
+    /// No cached result, polling, or persistent metadata; a down during
+    /// this short warm-up passes through without snap rather than stalling.
+    static func prepareClickSeedLookup() {
+        guard !lookupWarm, !lookupWarming else { return }
+        lookupWarming = true
+        DispatchQueue.global(qos: .utility).async {
+            _ = CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],kCGNullWindowID)
+            DispatchQueue.main.async {
+                lookupWarm = true
+                lookupWarming = false
+            }
+        }
+    }
+
+    /// Pin the actual WindowServer window *before* forwarding mouse-down to
+    /// the native app. Do not perform any remote AX call in the input tap.
+    /// A HID event's optional target metadata is not an authorization to
+    /// select another window: only the unoccluded click-time snapshot is.
+    static func clickSeed(at point: CGPoint, eventNumber: CGWindowID?, eventTarget: Int64) -> SnapDragSeed? {
+        guard lookupWarm else { SnapRouteDiagnostics.mark(.budgetExpired); return nil }
+        let started = ProcessInfo.processInfo.systemUptime
+        guard AXIsProcessTrusted(), let primaryMaxY = NSScreen.screens.first?.frame.maxY else {
+            SnapRouteDiagnostics.mark(.featureDisabled); return nil
+        }
+        guard !NSApp.windows.contains(where: { $0.isVisible && !$0.ignoresMouseEvents && $0.frame.contains(point) }) else {
+            SnapRouteDiagnostics.mark(.ownWindow); return nil
+        }
+        guard let list = copyClickWindowList() else { SnapRouteDiagnostics.mark(.windowListMissing); return nil }
+        guard let candidate = SnapClickCapture.topmost(at: WindowCalculation.flipped(point, primaryMaxY: primaryMaxY),
+                                                       windows: list) else {
+            SnapRouteDiagnostics.mark(.noTopmostCandidate); return nil
+        }
+        guard let app = NSRunningApplication(processIdentifier: candidate.pid), allowed(app),
+              let launch = app.launchDate, launch.timeIntervalSinceReferenceDate.isFinite else {
+            SnapRouteDiagnostics.mark(.candidateIdentityUnavailable); return nil
+        }
+        guard ProcessInfo.processInfo.systemUptime - started <= SnapClickCapture.budget else {
+            SnapRouteDiagnostics.mark(.budgetExpired); return nil
+        }
+        // The raw pre-dispatch HID window field is a hint, not a stable
+        // WindowServer identity (it can be zero or stale). Never use it to
+        // override the independently proven *topmost* candidate.
+        if let eventNumber, eventNumber != candidate.number { SnapRouteDiagnostics.mark(.eventIDMismatch) }
+        guard SnapClickCapture.acceptsEventMetadata(candidate: candidate,
+            point: WindowCalculation.flipped(point, primaryMaxY: primaryMaxY), windows: list,
+            eventNumber: eventNumber, eventTarget: eventTarget) else {
+            SnapRouteDiagnostics.mark(.seedIdentityMismatch); return nil
+        }
+        let seed = SnapDragSeed(pid:candidate.pid,launch:launch,number:candidate.number,
+                     frame:WindowCalculation.flipped(candidate.bounds,primaryMaxY:primaryMaxY),
+                     requiresCorrelatedMotion:candidate.skippedVerifiedDockCover)
+        // The known cover alone is not proof that the underlying window
+        // receives a drag (e.g. Mission Control). Require a titlebar start
+        // plus native movement correlation later in SnapEngine.
+        guard !seed.requiresCorrelatedMotion || seed.permitsRetry(from:point) else {
+            SnapRouteDiagnostics.mark(.seedRejected); return nil
+        }
+        return seed
+    }
+
+    /// Rectangle first matches AXWindows by WindowServer id. This avoids a
+    /// provider-dependent hit-test/parent chain and still resolves the pinned
+    /// window after it has moved away from the original click. No global AX
+    /// hit-test, unrelated focused window, or guessed geometry fallback.
+    static func pinnedWindow(_ seed: SnapDragSeed) -> SnapWindowHandle? {
+        let deadline = ProcessInfo.processInfo.systemUptime + SnapClickCapture.budget
+        func remaining() -> TimeInterval? {
+            let value = deadline - ProcessInfo.processInfo.systemUptime
+            return value > 0 && value.isFinite ? value : nil
+        }
+        func timeout(_ element: AXUIElement) -> Bool {
+            guard let seconds = remaining() else { return false }
+            return AXUIElementSetMessagingTimeout(element, Float(seconds)) == .success
+        }
+        func currentCandidate() -> SnapClickCapture.WindowInfo? {
+            guard let rows = copyClickWindowList(), remaining() != nil else { return nil }
+            let matches = rows.filter { $0.number == seed.number }
+            guard matches.count == 1, let info = matches.first, info.pid == seed.pid, info.layer == 0,
+                  let alpha = info.alpha, alpha.isFinite, alpha > 0,
+                  let bounds = info.bounds, WindowCalculation.valid(bounds),
+                  WindowCalculation.sameSize(bounds.size, seed.frame.size) else { return nil }
+            return info
+        }
+        guard AXIsProcessTrusted(), let app = NSRunningApplication(processIdentifier: seed.pid),
+              allowed(app), app.launchDate == seed.launch, currentCandidate() != nil,
+              let getWindowNumber else { SnapRouteDiagnostics.mark(.seedIdentityMismatch); return nil }
+        let application = AXUIElementCreateApplication(seed.pid)
+        guard timeout(application) else { return nil }
+        var list: CFArray?
+        guard AXUIElementCopyAttributeValues(application, kAXWindowsAttribute as CFString, 0, 32, &list) == .success,
+              let windows = list as? [AXUIElement], !windows.isEmpty, remaining() != nil else {
+            SnapRouteDiagnostics.mark(.ancestorUnavailable); return nil
+        }
+        var match: AXUIElement?
+        for window in windows {
+            guard timeout(window) else { SnapRouteDiagnostics.mark(.budgetExpired); return nil }
+            var pid: pid_t = 0
+            guard AXUIElementGetPid(window, &pid) == .success, pid == seed.pid else { continue }
+            var number: CGWindowID = kCGNullWindowID
+            guard getWindowNumber(window, &number) == 0, number == seed.number else { continue }
+            guard match == nil else { SnapRouteDiagnostics.mark(.nativeIDMismatch); return nil }
+            match = window
+        }
+        guard let window = match else { SnapRouteDiagnostics.mark(.nativeIDUnavailable); return nil }
+        guard remaining() != nil, currentCandidate() != nil, isLive(.init(pid: seed.pid, launchDate: seed.launch,
+                                                   token: AnyHashable(AXIdentity(element: window)))),
+              remaining() != nil,
+              AXUIElementSetMessagingTimeout(window, 0.05) == .success else {
+            SnapRouteDiagnostics.mark(.finalIdentityMismatch); return nil
+        }
+        SnapRouteDiagnostics.mark(.captureResolved)
+        let id = SnapWindowIdentity(pid: seed.pid, launchDate: seed.launch, token: AnyHashable(AXIdentity(element: window)))
+        return makeHandle(window, id: id, number: seed.number)
+    }
+
     /// Rectangle obtains a WindowServer candidate first. Never hit-test the
     /// system-wide AX object on the main queue: its timeout mutates global AX
     /// process state, and an unresponsive provider can stall every click.
@@ -116,14 +236,34 @@ enum SnapWindowAccess {
     private static func copyClickWindowList() -> [SnapClickCapture.WindowInfo]? {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                                    kCGNullWindowID) as? [[String: Any]] else { return nil }
+        // Rectangle excludes Dock/WindowManager from candidate discovery.
+        // Native diagnosis on macOS found a canonical Dock layer-20 surface
+        // whose positive-alpha bounds cover an entire display. Preserve the
+        // stricter occlusion policy except for that exact compositor record.
+        let displayBounds = NSScreen.screens.compactMap {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)
+                .map { CGDisplayBounds($0.uint32Value) }
+        }
         // Preserve ordering AND malformed entries: an inconclusive covering
         // record cannot silently become an authorized lower window.
         return list.map { info in
             let bounds = (info[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
-            return .init(bounds: bounds, alpha: info[kCGWindowAlpha as String] as? Double,
-                         layer: info[kCGWindowLayer as String] as? Int,
-                         pid: info[kCGWindowOwnerPID as String] as? pid_t,
-                         number: info[kCGWindowNumber as String] as? CGWindowID)
+            let alpha = info[kCGWindowAlpha as String] as? Double
+            let layer = info[kCGWindowLayer as String] as? Int
+            let pid = info[kCGWindowOwnerPID as String] as? pid_t
+            let number = info[kCGWindowNumber as String] as? CGWindowID
+            var verifiedDockCover = false
+            // Only the exact layer/alpha/display geometry merits looking up
+            // the potential *system* owner. No arbitrary app-name filtering.
+            if layer == 20, alpha == 1, let bounds,
+               displayBounds.contains(where: { WindowCalculation.matches($0, bounds) }),
+               let pid, pid > 0, let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated {
+                verifiedDockCover = SnapClickCapture.isDockCompositorCover(
+                    bounds: bounds, alpha: alpha, layer: layer, bundleID: app.bundleIdentifier,
+                    bundlePath: app.bundleURL?.path, displayBounds: displayBounds)
+            }
+            return .init(bounds: bounds, alpha: alpha, layer: layer, pid: pid, number: number,
+                         verifiedDockCompositorCover: verifiedDockCover)
         }
     }
 
@@ -349,11 +489,13 @@ enum SnapClickCapture {
         var layer: Int?
         var pid: pid_t?
         var number: CGWindowID?
+        var verifiedDockCompositorCover = false
     }
     struct Candidate: Equatable {
         let bounds: CGRect
         let pid: pid_t
         let number: CGWindowID
+        var skippedVerifiedDockCover = false
     }
     struct Node<Element> {
         let role: String
@@ -375,21 +517,54 @@ enum SnapClickCapture {
             rect.width.isFinite && rect.height.isFinite && rect.width >= 0 && rect.height >= 0
     }
 
+    /// Exact fingerprint observed on the real macOS WindowServer. Do not
+    /// generalize to arbitrary Dock windows, other system overlays, third-
+    /// party windows, or malformed metadata. The event's explicit recipient
+    /// guard remains independent, including when it points to this cover.
+    static func isDockCompositorCover(bounds: CGRect?, alpha: Double?, layer: Int?,
+                                      bundleID: String?, bundlePath: String?,
+                                      displayBounds: [CGRect]) -> Bool {
+        guard layer == 20, alpha == 1, bundleID == "com.apple.dock",
+              bundlePath == "/System/Library/CoreServices/Dock.app", let bounds,
+              WindowCalculation.valid(bounds) else { return false }
+        return displayBounds.contains {
+            WindowCalculation.valid($0) && WindowCalculation.matches($0, bounds)
+        }
+    }
+
     static func topmost(at point: CGPoint, windows: [WindowInfo]) -> Candidate? {
         guard point.x.isFinite, point.y.isFinite else { return nil }
+        var skippedCover = false
         for record in windows {
-            // Only a positively transparent or non-covering record can be
-            // skipped. Never jump through a higher-layer overlay or malformed
-            // potentially covering record to a lower window.
+            // Except for the exact verified full-display Dock compositor,
+            // only a positively transparent/non-covering row may be skipped.
+            // Any other occluding or malformed row still fails closed.
             if record.alpha == 0 { continue }
             guard let bounds = record.bounds, usableBounds(bounds) else { return nil }
             guard bounds.contains(point) else { continue }
+            if record.verifiedDockCompositorCover, record.layer == 20, record.alpha == 1 {
+                skippedCover = true; continue
+            }
             guard let alpha = record.alpha, alpha.isFinite, alpha > 0,
                   record.layer == 0, let pid = record.pid, pid > 0,
                   let number = record.number, number != kCGNullWindowID else { return nil }
-            return .init(bounds: bounds, pid: pid, number: number)
+            return .init(bounds:bounds,pid:pid,number:number,skippedVerifiedDockCover:skippedCover)
         }
         return nil
+    }
+
+    /// A nonzero confirmed target conflict is not a stale hint. Only
+    /// absent or demonstrably off-point window metadata may be ignored;
+    /// never select a different window from the event field itself.
+    static func acceptsEventMetadata(candidate: Candidate, point: CGPoint, windows: [WindowInfo],
+                                     eventNumber: CGWindowID?, eventTarget: Int64) -> Bool {
+        guard eventTarget <= 0 || eventTarget == Int64(candidate.pid) else { return false }
+        guard let eventNumber, eventNumber != candidate.number else { return true }
+        let matches = windows.filter { $0.number == eventNumber }
+        return matches.allSatisfy { row in
+            guard let bounds = row.bounds, usableBounds(bounds) else { return false }
+            return !bounds.contains(point)
+        }
     }
 
     private static func isExact(_ evidence: NumberEvidence, _ number: CGWindowID) -> Bool {

@@ -79,6 +79,55 @@ final class SnapClickCaptureTests: XCTestCase {
         XCTAssertNil(rig.resolve(initial: [missingAlpha, rig.candidate]).0)
     }
 
+    func testOnlyCanonicalFullDisplayDockCompositorMayBeSkipped() {
+        let r=Rig()
+        let display=CGRect(x:-1200,y:0,width:1200,height:900)
+        let bundle="com.apple.dock", path="/System/Library/CoreServices/Dock.app"
+        func isCover(_ frame:CGRect?,_ alpha:Double?,_ layer:Int?,_ id:String?,_ location:String?) -> Bool {
+            SnapClickCapture.isDockCompositorCover(bounds:frame,alpha:alpha,layer:layer,bundleID:id,
+                                                    bundlePath:location,displayBounds:[display])
+        }
+        XCTAssertTrue(isCover(display,1,20,bundle,path))
+        XCTAssertFalse(isCover(display,1,20,bundle,"/tmp/Dock.app"))
+        XCTAssertFalse(isCover(display,1,20,"example.overlay",path))
+        XCTAssertFalse(isCover(display,0.5,20,bundle,path))
+        XCTAssertFalse(isCover(display,1,25,bundle,path))
+        XCTAssertFalse(isCover(nil,1,20,bundle,path))
+        let dockStrip=CGRect(x:display.minX,y:display.maxY-70,width:display.width,height:70)
+        XCTAssertFalse(isCover(dockStrip,1,20,bundle,path))
+        XCTAssertFalse(isCover(display.insetBy(dx:2,dy:2),1,20,bundle,path))
+        let verified=SnapClickCapture.WindowInfo(bounds:display,alpha:1,layer:20,pid:42,number:19,
+                                                 verifiedDockCompositorCover:true)
+        let unverified=SnapClickCapture.WindowInfo(bounds:display,alpha:1,layer:20,pid:42,number:19)
+        let overlay=SnapClickCapture.WindowInfo(bounds:r.bounds,alpha:1,layer:8,pid:43,number:20)
+        XCTAssertEqual(SnapClickCapture.topmost(at:r.point,windows:[verified,r.candidate])?.number,17)
+        XCTAssertEqual(SnapClickCapture.topmost(at:r.point,windows:[verified,r.candidate])?.skippedVerifiedDockCover,true)
+        XCTAssertNil(SnapClickCapture.topmost(at:r.point,windows:[unverified,r.candidate]))
+        XCTAssertNil(SnapClickCapture.topmost(at:r.point,windows:[verified,overlay,r.candidate]))
+        // Even the verified compositor cannot override a real conflicting
+        // target hint: no synthetic authorization to manipulate what's below.
+        let candidate=SnapClickCapture.Candidate(bounds:r.bounds,pid:41,number:17)
+        XCTAssertFalse(SnapClickCapture.acceptsEventMetadata(candidate:candidate,point:r.point,
+                                                            windows:[verified,r.candidate],eventNumber:19,eventTarget:0))
+        XCTAssertFalse(SnapClickCapture.acceptsEventMetadata(candidate:candidate,point:r.point,
+                                                            windows:[verified,r.candidate],eventNumber:17,eventTarget:42))
+    }
+
+    func testOptionalPreDispatchMetadataNeverOverridesTopmostOrConflictingRecipient() {
+        let r=Rig(), c=SnapClickCapture.Candidate(bounds:r.bounds,pid:41,number:17)
+        let away=SnapClickCapture.WindowInfo(bounds:r.bounds.offsetBy(dx:800,dy:0),alpha:1,layer:0,pid:42,number:19)
+        let covering=SnapClickCapture.WindowInfo(bounds:r.bounds,alpha:1,layer:0,pid:42,number:20)
+        let windows=[r.candidate,away,covering]
+        for accepted in [Optional<CGWindowID>.none,17,19,99] {
+            XCTAssertTrue(SnapClickCapture.acceptsEventMetadata(candidate:c,point:r.point,windows:windows,
+                                                               eventNumber:accepted,eventTarget:41))
+        }
+        XCTAssertFalse(SnapClickCapture.acceptsEventMetadata(candidate:c,point:r.point,windows:windows,
+                                                            eventNumber:20,eventTarget:0))
+        XCTAssertFalse(SnapClickCapture.acceptsEventMetadata(candidate:c,point:r.point,windows:windows,
+                                                            eventNumber:17,eventTarget:42))
+    }
+
     func testBudgetExpiresAcrossHitTraversalAndBoundedCycleNoFurtherAX() {
         let rig = Rig()
         let (expiredHit, hitCalls, _, hitNodes) = rig.resolve(firstDelay: 0.051)

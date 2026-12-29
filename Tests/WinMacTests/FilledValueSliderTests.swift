@@ -23,7 +23,7 @@ final class FilledValueSliderTests: XCTestCase {
             NSColor(srgbRed: 0.2, green: 0.3, blue: 0.3, alpha: 1)
         ]
         for dark in [false, true] {
-            let plate = NSColor(srgbRed:dark ? 0.145:0.945,green:dark ? 0.157:0.953,blue:dark ? 0.188:0.965,alpha:1)
+            let plate = NSColor(white:dark ? 0.192:0.94,alpha:1)
             let primary = dark ? NSColor.white : .black
             for accent in accents {
                 let color = PanelRailPalette.readableAccent(accent, primary: primary, dark: dark)
@@ -31,6 +31,25 @@ final class FilledValueSliderTests: XCTestCase {
             }
             XCTAssertGreaterThanOrEqual(PanelRailPalette.contrast(
                 PanelRailPalette.selectedIcon(dark: dark, highContrast: false), plate), 3.0)
+        }
+    }
+
+    @MainActor func testLemonAccentSeparatesBrightFillFromReadableInk() {
+        let expected=[242.0,227.0,60.0]
+        for dark in [false,true] {
+            let accent=WinMacAccentPalette.color(dark:dark).usingColorSpace(.sRGB)!
+            for (actual,target) in zip([accent.redComponent,accent.greenComponent,accent.blueComponent],expected) {
+                XCTAssertEqual(Double(actual)*255,target,accuracy:0.01)
+            }
+            let neutral=NSColor(white:dark ? 0.192:0.94,alpha:1)
+            let ink=WinMacAccentPalette.readableInk(dark:dark)
+            XCTAssertGreaterThanOrEqual(PanelRailPalette.contrast(ink,neutral),4.5)
+            XCTAssertGreaterThanOrEqual(PanelRailPalette.contrast(accent,WinMacAccentPalette.prominentInk(dark:dark)),4.5)
+            XCTAssertGreaterThanOrEqual(PanelRailPalette.contrast(WinMacAccentPalette.prominentColor(dark:dark),
+                                                                WinMacAccentPalette.prominentInk(dark:dark)),4.5)
+            let selected=PanelRailPalette.selectedIcon(dark:dark,highContrast:false).usingColorSpace(.sRGB)!
+            XCTAssertGreaterThanOrEqual(PanelRailPalette.contrast(selected,neutral),4.5)
+            if !dark { XCTAssertGreaterThanOrEqual(PanelRailPalette.contrast(accent,ink),4.5) }
         }
     }
 

@@ -42,6 +42,7 @@ struct SnapDragSeed {
     let launch: Date
     let number: CGWindowID
     let frame: CGRect // AppKit global coordinates at mouse-down
+    var requiresCorrelatedMotion = false
     func permitsRetry(from down: CGPoint) -> Bool {
         WindowCalculation.valid(frame) && frame.contains(down) && down.y >= frame.maxY - 40
     }
@@ -53,7 +54,9 @@ public final class SnapEngine: @unchecked Sendable {
         var seed: SnapDragSeed?
         let handle = SnapWindowAccess.window(at: point, eventNumber: number, onSeed: { seed = $0 })
         return (handle, seed)
-    }, retryCapture: { point, seed in SnapWindowAccess.window(at: point, matching: seed) })
+    }, retryCapture: { point, seed in
+        SnapWindowAccess.pinnedWindow(seed) ?? SnapWindowAccess.window(at: point, matching: seed)
+    })
 
     private struct Drag {
         let window: SnapWindowHandle
@@ -63,6 +66,8 @@ public final class SnapEngine: @unchecked Sendable {
         let topology: [SnapScreen]
         var hasProducedPlan = false
         var attemptedUnsnap = false
+        var requiresCorrelatedMotion = false
+        var hasCorrelatedMotion = false
     }
 
     private struct PendingDrop {
@@ -162,30 +167,51 @@ public final class SnapEngine: @unchecked Sendable {
     }
 
     public func handleMouseDown(point: CGPoint, eventNumber: CGWindowID? = nil) {
+        handleMouseDown(point: point, eventNumber: eventNumber, pinnedSeed: nil, requiresPinnedSeed: false)
+    }
+
+    func handleMouseDown(point: CGPoint, eventNumber: CGWindowID? = nil,
+                         pinnedSeed: SnapDragSeed?, requiresPinnedSeed: Bool) {
         cancelPendingDrag()
-        guard dragEnabled() else { return }
+        guard dragEnabled() else { SnapRouteDiagnostics.mark(.featureDisabled); return }
         let topology = screens()
         guard !topology.isEmpty else { return }
         let start = clock()
         let expectedGeneration = dragGeneration
-        let (handle, seed) = beginCapture?(point, eventNumber) ?? (windowAt(point), nil)
+        let handle: SnapWindowHandle?
+        let seed: SnapDragSeed?
+        if requiresPinnedSeed {
+            guard let pinnedSeed, !pinnedSeed.requiresCorrelatedMotion || pinnedSeed.permitsRetry(from:point)
+            else { SnapRouteDiagnostics.mark(.seedRejected); return }
+            seed = pinnedSeed
+            handle = retryCapture(point, pinnedSeed)
+        } else {
+            (handle, seed) = beginCapture?(point, eventNumber) ?? (windowAt(point), nil)
+        }
         let state = handle?.read()
         // Remote AX messaging can re-enter the main queue. Never recreate
         // a gesture canceled by a newer down, pause, activation or topology.
-        guard expectedGeneration == dragGeneration, dragEnabled(), sameTopology(topology) else { return }
+        guard expectedGeneration == dragGeneration, dragEnabled(), sameTopology(topology) else {
+            SnapRouteDiagnostics.mark(.contextChanged); return
+        }
         if let window = handle, let state {
-            guard state.canSnap else { return }
+            guard state.canSnap else { SnapRouteDiagnostics.mark(.unsuitableState); return }
             let original: CGRect
             if let seed {
                 guard window.id.pid == seed.pid, window.id.launchDate == seed.launch,
                       window.windowNumber == seed.number,
-                      WindowCalculation.sameSize(state.frame.size, seed.frame.size) else { return }
+                      WindowCalculation.sameSize(state.frame.size, seed.frame.size) else {
+                    SnapRouteDiagnostics.mark(.seedIdentityMismatch); return
+                }
                 original = seed.frame
             } else { original = state.frame }
-            drag = .init(window: window, original: original, downPoint: point, initialFrame: original, topology: topology)
+            drag = .init(window:window,original:original,downPoint:point,initialFrame:original,topology:topology,
+                         requiresCorrelatedMotion:seed?.requiresCorrelatedMotion ?? false)
+            SnapRouteDiagnostics.mark(.captureResolved)
         } else if let seed, seed.permitsRetry(from: point) {
+            SnapRouteDiagnostics.mark(.seedRetry)
             pendingCapture = .init(seed: seed, down: point, topology: topology, started: start)
-        }
+        } else { SnapRouteDiagnostics.mark(.stateUnavailable) }
     }
 
     // Rectangle's bounded retry on dragging, but anchored to the mouse-down
@@ -204,16 +230,27 @@ public final class SnapEngine: @unchecked Sendable {
               w.windowNumber == seed.number, let state = w.read(), state.canSnap,
               WindowCalculation.sameSize(state.frame.size, seed.frame.size),
               sameWindow(w, strict: true),
-              expectedGeneration == dragGeneration, dragEnabled(), sameTopology(pending.topology) else { return }
+              expectedGeneration == dragGeneration, dragEnabled(), sameTopology(pending.topology) else {
+            SnapRouteDiagnostics.mark(.retryMiss); return
+        }
         // Never reinterpret a stationary content drag or unrelated window
         // movement as a titlebar drag. Match at least one moved pointer axis
         // to the window's native translation (the other axis may be clipped).
         let px = point.x-pending.down.x, py = point.y-pending.down.y
         let wx = state.frame.minX-seed.frame.minX, wy = state.frame.minY-seed.frame.minY
-        guard (abs(px) >= 15 && abs(px-wx) <= 4) || (abs(py) >= 15 && abs(py-wy) <= 4) else { return }
+        let standardMotion = (abs(px) >= 15 && abs(px-wx) <= 4) || (abs(py) >= 15 && abs(py-wy) <= 4)
+        let topClamp = !standardMotion && seed.requiresCorrelatedMotion &&
+            WindowCalculation.provesTopClampMotion(initial:seed.frame,down:pending.down,current:state.frame,
+                                                   pointer:point,screens:pending.topology)
+        guard standardMotion || topClamp else {
+            SnapRouteDiagnostics.mark(.retryMotionMismatch); return
+        }
+        if topClamp { SnapRouteDiagnostics.mark(.topClampMotion) }
+        SnapRouteDiagnostics.mark(.retryResolved)
         pendingCapture = nil
-        drag = .init(window: w, original: seed.frame, downPoint: pending.down,
-                     initialFrame: seed.frame, topology: pending.topology)
+        drag = .init(window:w,original:seed.frame,downPoint:pending.down,initialFrame:seed.frame,
+                     topology:pending.topology,requiresCorrelatedMotion:seed.requiresCorrelatedMotion,
+                     hasCorrelatedMotion:true)
     }
 
     /// Adapted from Rectangle SnappingManager.handle and unsnapRestore,
@@ -221,30 +258,36 @@ public final class SnapEngine: @unchecked Sendable {
     /// Initial AX identity stays owned by mouseDown, not a later focus hit.
     public func handleMouseDrag(point: CGPoint) {
         resolvePending(at: point)
-        guard var drag else { return }
+        guard var drag else { SnapRouteDiagnostics.mark(.noCapturedWindow); return }
+        markEdge(point,topology:drag.topology)
         guard dragEnabled(), sameTopology(drag.topology),
               let state = drag.window.read(), state.canSnap,
               WindowCalculation.sameSize(state.frame.size, drag.original.size) else {
+            SnapRouteDiagnostics.mark(.dragReadFailure)
             cancelPendingDrag()
             return
         }
         // Focus may lag on a background click. Do not acquire another
         // window; wait until the exact captured AX window becomes focused.
-        guard sameWindow(drag.window) else {
+        guard sameWindow(drag.window,strict:drag.requiresCorrelatedMotion && !drag.hasCorrelatedMotion) else {
+            SnapRouteDiagnostics.mark(.focusMismatch)
             updateDragPlan(nil)
             return
         }
         guard hasMoved(drag, state: state, point: point) else {
+            SnapRouteDiagnostics.mark(.movementNotEstablished)
             updateDragPlan(nil)
             return
         }
+        if drag.requiresCorrelatedMotion { drag.hasCorrelatedMotion = true }
         guard let live = restoreDraggedWindowIfNeeded(&drag, state: state, point: point) else {
             cancelPendingDrag()
             return
         }
         let plan = WindowCalculation.dragPlan(at: point, screens: screens(), gaps: gaps())
             .flatMap { candidate in live.permits(candidate.rect) ? candidate : nil }
-        if plan != nil { drag.hasProducedPlan = true }
+        if plan != nil { drag.hasProducedPlan = true; SnapRouteDiagnostics.mark(.previewPlan) }
+        else { SnapRouteDiagnostics.mark(.edgeAbsent) }
         self.drag = drag
         updateDragPlan(plan)
     }
@@ -270,8 +313,29 @@ public final class SnapEngine: @unchecked Sendable {
     private func hasMoved(_ drag: Drag, state: SnapWindowState, point: CGPoint) -> Bool {
         guard point.x.isFinite, point.y.isFinite,
               hypot(point.x - drag.downPoint.x, point.y - drag.downPoint.y) >= 15 else { return false }
-        return hypot(state.frame.minX - drag.initialFrame.minX,
-                     state.frame.minY - drag.initialFrame.minY) >= 15
+        let wx=state.frame.minX-drag.initialFrame.minX, wy=state.frame.minY-drag.initialFrame.minY
+        let movedEnough=hypot(wx,wy)>=15
+        if movedEnough && (!drag.requiresCorrelatedMotion || drag.hasCorrelatedMotion) {return true}
+        // A verified compositor is not itself click-through proof. Require
+        // native frame and pointer translation to agree on at least one
+        // meaningful axis (bounded tolerance for asynchronous AX sampling).
+        // Once observed, retain proof during edge clipping.
+        func coupled(_ pointer:CGFloat,_ window:CGFloat)->Bool {
+            abs(pointer)>=15 && abs(window)>=15 && pointer*window>0 &&
+            abs(pointer-window)<=min(32,max(12,abs(pointer)*0.15))
+        }
+        if movedEnough && (coupled(point.x-drag.downPoint.x,wx) || coupled(point.y-drag.downPoint.y,wy)) {
+            return true
+        }
+        // Only the real same-display top-cap exception may bypass the
+        // general displacement/correlation threshold.
+        if drag.requiresCorrelatedMotion &&
+            WindowCalculation.provesTopClampMotion(initial:drag.initialFrame,down:drag.downPoint,current:state.frame,
+                                                   pointer:point,screens:drag.topology) {
+            SnapRouteDiagnostics.mark(.topClampMotion)
+            return true
+        }
+        return false
     }
 
     // Rectangle restores the remembered size at the currently dragged
@@ -298,6 +362,25 @@ public final class SnapEngine: @unchecked Sendable {
         return after
     }
 
+    /// Fixed diagnostic vocabulary only; never emit pointer or frame
+    /// values, titles, app identifiers or individual event data.
+    private func markEdge(_ point:CGPoint,topology:[SnapScreen]) {
+        guard SnapRouteDiagnostics.isActive else { return }
+        let plan=WindowCalculation.dragPlan(at:point,screens:topology,gaps:0)
+        if plan?.action == .maximize { SnapRouteDiagnostics.mark(.topPhysical); return }
+        if plan?.action == .topLeftQuarter || plan?.action == .topRightQuarter {
+            SnapRouteDiagnostics.mark(.topCorner); return
+        }
+        let inclusive=topology.filter { screen in
+            point.x>=screen.frame.minX && point.x<=screen.frame.maxX &&
+            point.y>=screen.frame.minY && point.y<=screen.frame.maxY
+        }
+        if inclusive.isEmpty {SnapRouteDiagnostics.mark(.outsideDisplay)}
+        else if inclusive.contains(where:{ point.y >= $0.visibleFrame.maxY-5 }) {
+            SnapRouteDiagnostics.mark(.topVisibleBand)
+        }
+    }
+
     private func updateDragPlan(_ plan: SnapPlan?) {
         let changed = currentPlan != plan
         currentPlan = plan
@@ -311,19 +394,36 @@ public final class SnapEngine: @unchecked Sendable {
     public func handleMouseUp(point: CGPoint) {
         resolvePending(at: point)
         let candidate: PendingDrop? = {
-            guard let drag, dragEnabled(), sameTopology(drag.topology),
-                  let state = drag.window.read(), state.canSnap,
-                  WindowCalculation.sameSize(state.frame.size, drag.original.size),
-                  hasMoved(drag, state: state, point: point),
-                  let final = WindowCalculation.dragPlan(at: point, screens: screens(), gaps: gaps()),
-                  state.permits(final.rect) else { return nil }
-            if let plan = currentPlan {
-                guard plan == final, sameWindow(drag.window) else { return nil }
+            guard let drag else {SnapRouteDiagnostics.mark(.releaseNoCapture); return nil}
+            markEdge(point,topology:drag.topology)
+            guard dragEnabled(),sameTopology(drag.topology) else {
+                SnapRouteDiagnostics.mark(.releaseContextChanged);return nil
+            }
+            guard let state=drag.window.read(),state.canSnap else {
+                SnapRouteDiagnostics.mark(.releaseReadFailure);return nil
+            }
+            guard WindowCalculation.sameSize(state.frame.size,drag.original.size) else {
+                SnapRouteDiagnostics.mark(.releaseSizeMismatch);return nil
+            }
+            guard hasMoved(drag,state:state,point:point) else {
+                SnapRouteDiagnostics.mark(.releaseMovementMissing);return nil
+            }
+            guard let final=WindowCalculation.dragPlan(at:point,screens:screens(),gaps:gaps()) else {
+                SnapRouteDiagnostics.mark(.releasePlanMissing);return nil
+            }
+            guard state.permits(final.rect) else {SnapRouteDiagnostics.mark(.releaseTargetRejected);return nil}
+            if let plan=currentPlan {
+                guard plan==final else {SnapRouteDiagnostics.mark(.releasePlanMismatch);return nil}
+                guard sameWindow(drag.window,strict:drag.requiresCorrelatedMotion) else {
+                    SnapRouteDiagnostics.mark(.releaseFocusMismatch);return nil
+                }
             } else {
-                // Rectangle rapid-drop fallback when native position updates
-                // were too late for the first footprint. Do not resurrect
-                // an intentionally cleared preview or snap a new focus.
-                guard !drag.hasProducedPlan, sameWindow(drag.window, strict: true) else { return nil }
+                // Rectangle rapid-drop fallback, but do not resurrect a
+                // cleared preview or act on a new focus.
+                guard !drag.hasProducedPlan else {SnapRouteDiagnostics.mark(.releasePreviewCleared);return nil}
+                guard sameWindow(drag.window,strict:true) else {
+                    SnapRouteDiagnostics.mark(.releaseFocusMismatch);return nil
+                }
             }
             return PendingDrop(drag: drag, plan: final, point: point, releaseFrame: state.frame)
         }()
@@ -345,29 +445,40 @@ public final class SnapEngine: @unchecked Sendable {
         cancelPendingDrag()
         let generation = dragGeneration
         if let candidate, dropIsValid(candidate) {
+            SnapRouteDiagnostics.mark(.dropScheduled)
             pendingDrop = candidate
             schedule { [weak self] in self?.finishDrop(generation: generation) }
         } else if let away {
             pendingUnsnap = away
             schedule { [weak self] in self?.finishUnsnap(generation: generation) }
-        }
+        } else { SnapRouteDiagnostics.mark(.dropRejected) }
     }
 
     private func dropIsValid(_ drop: PendingDrop) -> Bool {
-        guard dragEnabled(), sameTopology(drop.drag.topology),
-              sameWindow(drop.drag.window, strict: !drop.drag.hasProducedPlan),
-              let state = drop.drag.window.read(), state.permits(drop.plan.rect),
-              WindowCalculation.matches(state.frame, drop.releaseFrame),
-              WindowCalculation.sameSize(state.frame.size, drop.drag.original.size),
-              hasMoved(drop.drag, state: state, point: drop.point),
-              WindowCalculation.dragPlan(at: drop.point, screens: screens(), gaps: gaps()) == drop.plan else { return false }
+        guard dragEnabled(),sameTopology(drop.drag.topology) else {
+            SnapRouteDiagnostics.mark(.releaseContextChanged);return false
+        }
+        guard sameWindow(drop.drag.window,strict:!drop.drag.hasProducedPlan || drop.drag.requiresCorrelatedMotion) else {
+            SnapRouteDiagnostics.mark(.postReleaseFocusMismatch);return false
+        }
+        guard let state=drop.drag.window.read(),state.permits(drop.plan.rect) else {
+            SnapRouteDiagnostics.mark(.postReleaseReadFailure);return false
+        }
+        guard WindowCalculation.matches(state.frame,drop.releaseFrame) else {
+            SnapRouteDiagnostics.mark(.postReleaseFrameChanged);return false
+        }
+        guard WindowCalculation.sameSize(state.frame.size,drop.drag.original.size),
+              hasMoved(drop.drag,state:state,point:drop.point),
+              WindowCalculation.dragPlan(at:drop.point,screens:screens(),gaps:gaps())==drop.plan else {
+            SnapRouteDiagnostics.mark(.postReleasePlanChanged);return false
+        }
         return true
     }
 
     private func finishDrop(generation: UInt64) {
         guard dragGeneration == generation, let drop = pendingDrop else { return }
         pendingDrop = nil
-        guard dropIsValid(drop) else { return }
+        guard dropIsValid(drop) else { SnapRouteDiagnostics.mark(.delayedDropRejected); return }
         apply(window: drop.drag.window, target: drop.plan.rect, original: drop.drag.original)
     }
 
@@ -426,7 +537,9 @@ public final class SnapEngine: @unchecked Sendable {
     }
 
     private func apply(window: SnapWindowHandle, target: CGRect, original: CGRect) {
-        guard sameWindow(window), let before = window.read(), before.permits(target) else { return }
+        guard sameWindow(window), let before = window.read(), before.permits(target) else {
+            SnapRouteDiagnostics.mark(.writeUnauthorized); return
+        }
         let previous = history[window.id]
         // A transient missing native ID for the exact previously snapped
         // frame does not authorize a new mutation or discard its history.
@@ -436,8 +549,11 @@ public final class SnapEngine: @unchecked Sendable {
             ($0.windowNumber == window.windowNumber && WindowCalculation.matches(original, $0.lastApplied)) ? $0.original : nil
         } ?? original
         // Idempotent repeated shortcuts must not overwrite the true original.
-        if WindowCalculation.matches(before.frame, target) { return }
-        guard window.write(target), let after = window.read(), WindowCalculation.matches(after.frame, target) else { return }
+        if WindowCalculation.matches(before.frame, target) { SnapRouteDiagnostics.mark(.writeAlreadyTarget); return }
+        guard window.write(target), let after = window.read(), WindowCalculation.matches(after.frame, target) else {
+            SnapRouteDiagnostics.mark(.writeFailed); return
+        }
+        SnapRouteDiagnostics.mark(.writeVerified)
         if history.count >= 64, history[window.id] == nil, let old = history.keys.first {
             history.removeValue(forKey: old)
         }

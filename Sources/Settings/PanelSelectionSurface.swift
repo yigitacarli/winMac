@@ -114,6 +114,8 @@ final class SlidingSelectionView: NSView {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             plate.backgroundColor = self.indicatorColor.cgColor
+            plate.borderColor = self.indicatorBorder.cgColor
+            plate.borderWidth = self.indicatorBorder.alphaComponent == 0 ? 0 : 0.65
             plate.isHidden = window == nil
             CATransaction.commit()
         }
@@ -123,7 +125,11 @@ final class SlidingSelectionView: NSView {
         let name=effectiveAppearance.bestMatch(from:[.darkAqua,.aqua,.accessibilityHighContrastDarkAqua,.accessibilityHighContrastAqua])
         let dark = name == .darkAqua || name == .accessibilityHighContrastDarkAqua
         let contrast = name == .accessibilityHighContrastAqua || name == .accessibilityHighContrastDarkAqua
-        return PanelRailPalette.selectedIcon(dark:dark,highContrast:contrast)
+        return contrast ? PanelRailPalette.selectedIcon(dark:dark,highContrast:true) : WinMacAccentPalette.color(dark:dark)
+    }
+
+    private var indicatorBorder: NSColor {
+        WinMacAccentPalette.dark(effectiveAppearance) ? .clear : WinMacAccentPalette.readableInk(dark:false)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -135,7 +141,9 @@ final class SlidingSelectionView: NSView {
                               y: PanelRailMetrics.indicatorCenterY - PanelRailMetrics.plateHeight / 2,
                               width: PanelRailMetrics.plateWidth, height: PanelRailMetrics.plateHeight)
             indicatorColor.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 1.5, yRadius: 1.5).fill()
+            let path=NSBezierPath(roundedRect: rect.insetBy(dx:0.35,dy:0.35), xRadius: 1.2, yRadius: 1.2)
+            path.fill()
+            indicatorBorder.setStroke(); path.lineWidth=0.65; path.stroke()
         }
     }
 }

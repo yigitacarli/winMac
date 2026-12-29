@@ -69,7 +69,7 @@ Bu sürüm kaynak kod ön sürümüdür; Apple tarafından notarize edilmiş bir
 
 Dört arka plan özelliği başlangıçta kapalıdır. Yalnızca istediğin özellikleri aç. Erişilebilirlik, açtığın özelliklerin girdilere yanıt vermesini ve pencerelerle çalışmasını sağlar; Ekran Kaydı macOS’un ekran görüntüsü için verdiği ayrı izindir. Görüntü yalnız açık isteğinle, yerel olarak alınır; buluta yükleme ve pano geçmişi yoktur. Global ekran görüntüsü kısayolu başlangıçta atanmamıştır.
 
-Apple silicon üzerinde denendi. Intel ve farklı macOS/donanım uyumluluğu kapsamlı doğrulanmadı. Fare desteği aygıta ve macOS sürümüne bağlıdır. Geciken veya doğrulanamayan hedefte özgün hız/yön uygulanır, sentetik yumuşatma devreye girmez. Gerçek global yaslama, fiziksel fare davranışı, tam ekran yakalama kısayolu ve farklı Terminal/IDE sağlayıcıları daha geniş uçtan uca doğrulama gerektirir. Belirsiz klavye bağlamlarında yerleşik komutlar korunur.
+Apple silicon üzerinde denendi. Intel ve farklı macOS/donanım uyumluluğu kapsamlı doğrulanmadı. Fare desteği aygıta ve macOS sürümüne bağlıdır. Geciken veya doğrulanamayan hedefte özgün hız/yön uygulanır, sentetik yumuşatma devreye girmez. Pencere yaslama, doğrulanan sistem Dock yüzeyini ve macOS’un üst kenar sınırlamasını pencere kimliği güvenliğini koruyarak ele alır. Gerçek global yaslama, fiziksel fare davranışı, tam ekran yakalama kısayolu ve farklı Terminal/IDE sağlayıcıları daha geniş uçtan uca doğrulama gerektirir. Belirsiz klavye bağlamlarında yerleşik komutlar korunur.
 
 Yerel imza Gatekeeper dağıtım imzası değildir. Herkese açık kurulum paketi Developer ID, hardened runtime, notarization ve stapling gerektirir. macOS güvenlik denetimlerini aşma.
 

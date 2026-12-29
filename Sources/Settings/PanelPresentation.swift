@@ -284,6 +284,19 @@ enum PanelExclusionPolicy {
 struct PanelAccessibilityFixture {
     var highContrast: Bool? = nil
     var reduceMotion: Bool? = nil
+    var reduceTransparency: Bool? = nil
+}
+
+/// The live NSPopover already owns its native material, edge and shadow.
+/// Offscreen fixtures remain deterministic; accessibility may require a
+/// semantic opaque fill instead of revealing the native material.
+enum PanelBackdropMode {
+    case opaqueFixture
+    case nativePopover
+
+    func showsNativeMaterial(highContrast: Bool, reduceTransparency: Bool) -> Bool {
+        self == .nativePopover && !highContrast && !reduceTransparency
+    }
 }
 
 /// Fixed tab lanes do not move as the selected title changes width.
@@ -303,9 +316,29 @@ enum PanelRailMetrics {
     }
 }
 
-/// Keep the user's system accent for the selected icon, adjusting it only
-/// when needed against the actual A v2 outer surface. Small labels share
-/// the accessible accent and selection has a non-color underline.
+/// App-local soft lemon: luminous control fill and separately readable
+/// light-theme label/focus ink. No system accent setting is changed.
+@MainActor
+enum WinMacAccentPalette {
+    static func color(dark: Bool) -> NSColor {
+        NSColor(srgbRed:242.0/255,green:227.0/255,blue:60.0/255,alpha:1)
+    }
+    static func readableInk(dark:Bool) -> NSColor {
+        dark ? color(dark:true) : NSColor(srgbRed:90.0/255,green:81.0/255,blue:0,alpha:1)
+    }
+    static func dark(_ appearance:NSAppearance) -> Bool {
+        appearance.bestMatch(from:[.darkAqua,.accessibilityHighContrastDarkAqua,.aqua,.accessibilityHighContrastAqua])
+            .map { $0 == .darkAqua || $0 == .accessibilityHighContrastDarkAqua } ?? false
+    }
+    static func color(appearance:NSAppearance) -> NSColor { color(dark:dark(appearance)) }
+    // A bright native bezel needs dark label ink in both appearances.
+    static func prominentColor(dark:Bool) -> NSColor { color(dark:dark) }
+    static func prominentInk(dark:Bool) -> NSColor { .black }
+}
+
+/// Local theme accent for selected icons, tested against the representative
+/// neutral panel surface. Small labels share the accessible accent and
+/// selection has a non-color underline.
 @MainActor
 enum PanelRailPalette {
     static func contrast(_ first: NSColor, _ second: NSColor) -> Double {
@@ -321,7 +354,7 @@ enum PanelRailPalette {
     }
 
     static func readableAccent(_ accent: NSColor, primary: NSColor, dark: Bool) -> NSColor {
-        let plate = NSColor(srgbRed:dark ? 0.145:0.945,green:dark ? 0.157:0.953,blue:dark ? 0.188:0.965,alpha:1)
+        let plate = NSColor(white:dark ? 0.192:0.94,alpha:1)
         for i in 0...10 {
             let candidate = accent.blended(withFraction: CGFloat(i) / 10, of: primary) ?? primary
             if contrast(candidate, plate) >= 4.5 { return candidate }
@@ -337,7 +370,7 @@ enum PanelRailPalette {
         var color = NSColor.labelColor
         appearance.performAsCurrentDrawingAppearance {
             let primary = NSColor.labelColor.usingColorSpace(.sRGB)?.withAlphaComponent(1) ?? (dark ? .white : .black)
-            let accent = NSColor.controlAccentColor.usingColorSpace(.sRGB)?.withAlphaComponent(1) ?? primary
+            let accent = WinMacAccentPalette.readableInk(dark:dark)
             color = highContrast ? primary : readableAccent(accent, primary: primary, dark: dark)
         }
         return color
